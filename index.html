@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>REALINHAR WORLD — Ilha do Equilíbrio</title>
+<style>
+:root{--navy:#102653;--turq:#36BED0;--cream:#F5F1E8;--brown:#B98653;--green:#7BCB91;--gold:#F4C75E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--navy);font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--navy)}
+#wrap{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;background:radial-gradient(120% 90% at 50% 0%,#1d4a7a 0%,var(--navy) 62%);z-index:5;overflow:auto}
+.screen.on{display:flex}
+.logo{text-align:center;color:var(--cream)}
+.logo .small{letter-spacing:.35em;font-weight:800;color:var(--turq);font-size:clamp(11px,2.4vw,15px)}
+.logo h1{margin:2px 0;font-size:clamp(34px,8vw,64px);line-height:.95;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.logo h1 span{color:var(--turq)}
+.slogan{color:var(--gold);font-weight:700;font-style:italic;text-align:center;font-size:clamp(13px,3vw,18px)}
+.btn{border:0;cursor:pointer;font:inherit;font-weight:900;border-radius:999px;padding:15px 34px;min-width:min(320px,84vw);font-size:clamp(16px,3.6vw,20px);color:var(--navy);background:linear-gradient(180deg,#ffe9a8,var(--gold));box-shadow:0 6px 0 #c99a35,0 12px 24px rgba(0,0,0,.35);touch-action:none}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c99a35}
+.btn.alt{background:linear-gradient(180deg,#8fe6f2,var(--turq));box-shadow:0 6px 0 #1f8b9b,0 12px 24px rgba(0,0,0,.35);color:#fff}
+.btn.ghost{background:rgba(245,241,232,.14);color:var(--cream);box-shadow:inset 0 0 0 2px rgba(245,241,232,.5)}
+.card{background:var(--cream);border-radius:24px;padding:18px;width:min(560px,94vw);max-height:86dvh;overflow:auto;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.card h2{margin:0 0 8px}.card p{margin:6px 0;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.pill{background:#fff;border:2px solid #e4dcc8;border-radius:999px;padding:7px 14px;font-weight:800}
+.profile{display:flex;gap:12px;align-items:center;background:rgba(245,241,232,.12);border:2px solid rgba(245,241,232,.35);border-radius:20px;padding:10px 16px;color:var(--cream)}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(123,203,145,.35)}
+input[type=text]{font:inherit;font-weight:800;border:2px solid #e4dcc8;border-radius:12px;padding:9px 12px;width:170px;color:var(--navy)}
+.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:min(860px,96vw)}
+.world{border-radius:22px;padding:16px;color:#fff;min-height:128px;cursor:pointer;border:0;font:inherit;text-align:left;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.world b{font-size:18px;display:block}.world small{opacity:.92;line-height:1.35;display:block;margin-top:5px}
+.world.lock{filter:grayscale(.55);opacity:.75}
+.mission{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid #e9e1cf;border-radius:16px;padding:11px 13px;margin:8px 0}
+.mission .tag{flex:none;font-size:11px;font-weight:900;letter-spacing:.06em;padding:4px 8px;border-radius:999px;color:#fff}
+.tag.av{background:var(--turq)}.tag.mov{background:var(--green);color:var(--navy)}.tag.ter{background:var(--brown)}
+.mission.done{opacity:.65}.mission.done .t{text-decoration:line-through}
+.bar{height:10px;background:#e9e1cf;border-radius:999px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--turq),var(--green))}
+.medal{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #e9e1cf;border-radius:16px;padding:11px 13px;margin:8px 0}
+.medal .ic{font-size:30px}.medal.off{opacity:.45;filter:grayscale(1)}
+#hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:none;justify-content:space-between;gap:8px;z-index:4;pointer-events:none}
+#hud.on{display:flex}
+.hudbox{background:rgba(16,38,83,.78);color:var(--cream);border:2px solid rgba(245,241,232,.4);border-radius:16px;padding:7px 12px;font-weight:900;font-size:14px;backdrop-filter:blur(3px)}
+.hudbox .bar{width:110px;background:rgba(255,255,255,.25)}
+#toast{position:absolute;left:50%;top:16%;transform:translateX(-50%) translateY(-8px);background:var(--cream);color:var(--navy);font-weight:900;border-radius:16px;padding:11px 18px;z-index:8;opacity:0;transition:.25s;pointer-events:none;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(16,38,83,.55);z-index:9;padding:14px}
+#panel.on{display:flex}
+#panel .card{width:min(480px,94vw)}
+.check{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid #e9e1cf;border-radius:14px;padding:12px;margin:9px 0;font-weight:700;line-height:1.4;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--turq);flex:none;margin-top:1px}
+.note{font-size:13px;opacity:.8}
+#controls{position:absolute;inset:auto 0 0 0;height:46%;z-index:4;display:none;touch-action:none}
+#controls.on{display:block}
+#joyBase{position:absolute;width:118px;height:118px;border-radius:50%;background:rgba(245,241,232,.16);border:2px solid rgba(245,241,232,.55);left:22px;bottom:24px;pointer-events:none}
+#joyKnob{position:absolute;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--turq) 70%);left:54px;bottom:56px;box-shadow:0 6px 16px rgba(0,0,0,.35);pointer-events:none}
+.abtn{position:absolute;width:84px;height:84px;border-radius:50%;border:0;font:inherit;font-weight:900;font-size:13px;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.28),0 12px 24px rgba(0,0,0,.3);touch-action:none}
+.abtn:active{transform:translateY(4px)}
+#btnJump{right:22px;bottom:24px;background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold) 72%);color:var(--navy)}
+#btnAct{right:118px;bottom:76px;width:76px;height:76px;background:radial-gradient(circle at 35% 30%,#a8efc0,var(--green) 72%);color:var(--navy)}
+#btnMenu{position:absolute;top:calc(64px + env(safe-area-inset-top));right:8px;z-index:4;display:none;width:46px;height:46px;border-radius:14px;border:2px solid rgba(245,241,232,.5);background:rgba(16,38,83,.78);color:var(--cream);font-size:20px;font-weight:900}
+#btnMenu.on{display:block}
+@media (max-height:480px){.btn{padding:11px 26px}.logo h1{font-size:38px}.screen{gap:9px}}
+</style></head><body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="hudbox"><span id="hudName">Theo</span> · Nv <span id="hudLv">1</span><div class="bar"><i id="hudXp" style="width:0%"></i></div></div>
+  <div class="hudbox">🪙 <span id="hudCoins">0</span> &nbsp;💎 <span id="hudCrys">0</span> &nbsp;🏅 <span id="hudMedals">0</span></div>
+</div>
+<button id="btnMenu" aria-label="Menu">☰</button>
+<div id="toast"></div>
+<div id="controls"><div id="joyBase"></div><div id="joyKnob"></div>
+<button class="abtn" id="btnAct">INTERAGIR</button><button class="abtn" id="btnJump">PULAR</button></div>
+
+<!-- TELA INICIAL -->
+<section class="screen on" id="scrHome">
+  <div class="logo"><div class="small">ESPAÇO REALINHAR</div><h1>REALINHAR<br><span>WORLD</span></h1></div>
+  <div class="slogan">“Nessa caminhada ninguém está sozinho.”</div>
+  <div class="profile"><span class="dot"></span><span><b id="profName">Theo</b> · online<br><small>Nível <span id="profLv">1</span> · <span id="profXp">0</span> XP</small></span></div>
+  <button class="btn" id="btnPlay">▶ JOGAR</button>
+  <button class="btn alt" id="btnChar">PERSONAGEM</button>
+  <button class="btn alt" id="btnAch">CONQUISTAS</button>
+  <button class="btn ghost" id="btnWorlds">MAPA DOS MUNDOS</button>
+</section>
+
+<!-- PERSONAGEM -->
+<section class="screen" id="scrChar"><div class="card">
+  <h2>🧸 Theo, o ursinho de crochê</h2>
+  <p>O Theo é um ursinho amigurumi feito à mão, com faixa turquesa e a coluna bordada nas costas. Ele caminha com você pela Ilha do Equilíbrio.</p>
+  <p><b>Seu nome no jogo:</b></p>
+  <div class="row" style="justify-content:flex-start"><input type="text" id="nameIn" maxlength="16"><button class="btn alt" id="btnSaveName" style="min-width:0;padding:11px 22px">SALVAR</button></div>
+  <p style="margin-top:14px"><span class="pill">⭐ Nível <span id="chLv">1</span></span> <span class="pill">✨ <span id="chXp">0</span> XP</span> <span class="pill">🪙 <span id="chCoins">0</span></span> <span class="pill">💎 <span id="chCrys">0</span></span></p>
+  <p class="note">Perfil online: conceito visual desta versão — seu progresso fica salvo neste aparelho.</p>
+  <div class="row"><button class="btn ghost" data-back style="color:var(--navy);box-shadow:inset 0 0 0 2px #d8cfb8">VOLTAR</button></div>
+</div></section>
+
+<!-- CONQUISTAS -->
+<section class="screen" id="scrAch"><div class="card">
+  <h2>🏅 Conquistas</h2><div id="medalList"></div>
+  <div class="row"><button class="btn ghost" data-back style="color:var(--navy);box-shadow:inset 0 0 0 2px #d8cfb8">VOLTAR</button></div>
+</div></section>
+
+<!-- MAPA -->
+<section class="screen" id="scrMap">
+  <div class="logo"><h1 style="font-size:clamp(26px,6vw,42px)">Mapa dos <span>Mundos</span></h1></div>
+  <div class="worlds" id="worldList"></div>
+  <button class="btn ghost" data-back>VOLTAR</button>
+</section>
+
+<!-- MISSÕES -->
+<section class="screen" id="scrMissions"><div class="card">
+  <h2>🗺️ Missões da Ilha do Equilíbrio</h2><div id="missionList"></div>
+  <p class="note">Missões terapêuticas são de <b>registro</b>: você anota o que fez seguindo a orientação do seu profissional. O jogo não avalia se a execução foi correta.</p>
+  <div class="row"><button class="btn" id="btnCloseMissions" style="min-width:0">CONTINUAR JOGANDO</button></div>
+</div></section>
+
+<div id="panel"><div class="card" id="panelCard"></div></div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const PAL={navy:"#102653",turq:"#36BED0",cream:"#F5F1E8",brown:"#B98653",green:"#7BCB91",gold:"#F4C75E"};
+/* ---------- estado salvo ---------- */
+let S={name:"Theo",xp:0,coins:0,crystals:0,medals:[],missions:{},chests:[],crysTaken:[],steps:0,jumps:0,signs:0,portal:false,ther:{}};
+try{const raw=localStorage.getItem("realinharWorldV1");if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem("realinharWorldV1",JSON.stringify(S));}catch(e){}}
+const level=()=>1+Math.floor(S.xp/100), xpInLevel=()=>S.xp%100;
+
+/* ---------- missões e medalhas (somente o especificado) ---------- */
+const MISSIONS=[
+ {id:"av1",tag:"av",tagTx:"AVENTURA",t:"Coletar 5 cristais da ilha",goal:5,get:()=>S.crystals,reward:{xp:30,coins:20}},
+ {id:"av2",tag:"av",tagTx:"AVENTURA",t:"Abrir 2 baús do tesouro",goal:2,get:()=>S.chests.length,reward:{xp:30,coins:30}},
+ {id:"av3",tag:"av",tagTx:"AVENTURA",t:"Ler 3 placas da ilha",goal:3,get:()=>S.signs,reward:{xp:20,coins:10}},
+ {id:"av4",tag:"av",tagTx:"AVENTURA",t:"Visitar o portal dos mundos",goal:1,get:()=>S.portal?1:0,reward:{xp:25,coins:15}},
+ {id:"mov1",tag:"mov",tagTx:"MOVIMENTO",t:"Caminhar pela ilha (300 passos)",goal:300,get:()=>Math.min(300,Math.floor(S.steps)),reward:{xp:25,coins:15}},
+ {id:"mov2",tag:"mov",tagTx:"MOVIMENTO",t:"Pular 10 vezes explorando",goal:10,get:()=>Math.min(10,S.jumps),reward:{xp:20,coins:10}},
+ {id:"ter1",tag:"ter",tagTx:"TERAPÊUTICA · REGISTRO",t:"Registrar que fez a orientação do seu profissional hoje",goal:1,get:()=>S.ther.feito?1:0,reward:{xp:40,coins:20},ther:true},
+ {id:"ter2",tag:"ter",tagTx:"TERAPÊUTICA · REGISTRO",t:"Registrar como você se sentiu hoje",goal:1,get:()=>S.ther.sentiu?1:0,reward:{xp:30,coins:15},ther:true},
+];
+const MEDALS=[
+ {id:"m1",ic:"💎",t:"Primeiro cristal",d:"Coletar o primeiro cristal",ok:()=>S.crystals>=1},
+ {id:"m2",ic:"🧰",t:"Caçador de baús",d:"Abrir o primeiro baú",ok:()=>S.chests.length>=1},
+ {id:"m3",ic:"🪧",t:"Leitor da ilha",d:"Ler 3 placas",ok:()=>S.signs>=3},
+ {id:"m4",ic:"🌀",t:"Viajante de mundos",d:"Visitar o portal",ok:()=>S.portal},
+ {id:"m5",ic:"📝",t:"Registro em dia",d:"Fazer um registro terapêutico",ok:()=>!!(S.ther.feito||S.ther.sentiu)},
+ {id:"m6",ic:"⭐",t:"Nível 2",d:"Alcançar o nível 2",ok:()=>level()>=2},
+];
+const WORLDS=[
+ {n:"Ilha do Equilíbrio",d:"Explore, colete cristais, abra baús e complete missões.",c:"linear-gradient(160deg,#36BED0,#1d7f92)",open:true},
+ {n:"Mundo 2",d:"Em breve.",c:"linear-gradient(160deg,#7BCB91,#3f8a58)",open:false},
+ {n:"Mundo 3",d:"Em breve.",c:"linear-gradient(160deg,#F4C75E,#c99a35)",open:false},
+ {n:"Mundo 4",d:"Em breve.",c:"linear-gradient(160deg,#B98653,#7d5730)",open:false},
+ {n:"Mundo 5",d:"Em breve.",c:"linear-gradient(160deg,#102653,#1d4a7a)",open:false},
+];
+const SIGNS=[
+ "Bem-vindo à Ilha do Equilíbrio! Caminhe com o joystick e toque em INTERAGIR perto de placas, baús e do portal.",
+ "Nessa caminhada ninguém está sozinho. 💙",
+ "Cristais e baús guardam recompensas. Colete com calma, no seu ritmo.",
+ "O portal leva ao mapa dos mundos. Novos mundos chegam em breve!",
+];
+
+/* ---------- mundo isométrico ---------- */
+const cv=$("cv"),ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener("resize",resize);resize();
+const TW=52,TH=26; // tile isométrico
+const iso=(x,y)=>({x:(x-y)*TW/2,y:(x+y)*TH/2});
+// ilha: grade de tiles com alturas suaves
+const R=7.2, tiles=[];
+for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){
+  const d=Math.hypot(x,y*1.15); if(d>R)continue;
+  const h=d<2.2?2:(d<4.6?1:0);
+  tiles.push({x,y,h,seed:(x*31+y*17)%7});
+}
+const walkable=(x,y)=>Math.hypot(x,y*1.15)<=R-0.35;
+const heightAt=(x,y)=>{const d=Math.hypot(x,y*1.15);return d<2.2?2:(d<4.6?1:0);};
+// objetos
+const trees=[[-4.5,-2],[-3,3.5],[4,-3.5],[5,2],[-5.5,1],[2.5,5],[-1.5,-5],[6,-.5]].map(([x,y],i)=>({x,y,s:.85+((i*37)%40)/100}));
+const crystals=[[-2,-3],[3,-2],[-4,2],[1.5,4],[5,-1],[-.5,6],[6,2.5],[-6,-1]].map(([x,y],i)=>({x,y,id:"c"+i,taken:S.crysTaken.includes("c"+i)}));
+const chests=[{x:-3.5,y:-4,id:"b1"},{x:4.5,y:3.5,id:"b2"},{x:0,y:-6,id:"b3"}].map(c=>({...c,open:S.chests.includes(c.id)}));
+const signs=[{x:1.2,y:1.4,tx:0},{x:-2.5,y:.5,tx:1},{x:3,y:1,tx:2},{x:-1,y:-3.5,tx:3}];
+const portal={x:0,y:-4.6};
+const player={x:0,y:3.2,z:0,vz:0,dir:1,moving:false,walk:0,face:1};
+let playing=false, cam={x:0,y:0}, t0=performance.now();
+
+/* ---------- entrada: joystick + botões + teclado ---------- */
+const joy={active:false,id:null,dx:0,dy:0};
+const keys={};
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;
+  if(playing&&(e.key===" ")){e.preventDefault();jump();}
+  if(playing&&(e.key.toLowerCase()==="e"))interact();});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+const controls=$("controls");
+controls.addEventListener("pointerdown",e=>{
+  if(e.target.classList.contains("abtn"))return;
+  if(e.clientX<W*0.55&&!joy.active){joy.active=true;joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;moveJoy(e);}
+});
+controls.addEventListener("pointermove",e=>{if(joy.active&&e.pointerId===joy.id)moveJoy(e);});
+const endJoy=e=>{if(e.pointerId===joy.id){joy.active=false;joy.dx=joy.dy=0;placeJoy(0,0);}};
+controls.addEventListener("pointerup",endJoy);controls.addEventListener("pointercancel",endJoy);
+function moveJoy(e){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const m=Math.hypot(dx,dy),max=46;
+  if(m>max){dx*=max/m;dy*=max/m;} joy.dx=dx/max;joy.dy=dy/max;
+  if(Math.hypot(joy.dx,joy.dy)<0.16){joy.dx=joy.dy=0;} placeJoy(dx,dy);}
+function placeJoy(dx,dy){const k=$("joyKnob");k.style.left=(54+dx)+"px";k.style.bottom=(56-dy)+"px";}
+$("btnJump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
+$("btnAct").addEventListener("pointerdown",e=>{e.preventDefault();interact();});
+function jump(){if(!playing||player.z>0.01)return;player.vz=5.2;S.jumps++;checkMissions();save();}
+document.addEventListener("contextmenu",e=>e.preventDefault());
+
+/* ---------- recompensas / missões / medalhas ---------- */
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2600);}
+function gain(xp,coins,msg){S.xp+=xp;S.coins+=coins;save();refreshHud();
+  if(msg)toast(msg+`  (+${xp} XP · +${coins} 🪙)`);checkMedals();}
+function checkMissions(){let changed=false;
+  for(const m of MISSIONS){if(!S.missions[m.id]&&m.get()>=m.goal){S.missions[m.id]=true;changed=true;
+    S.xp+=m.reward.xp;S.coins+=m.reward.coins;toast(`✅ Missão completa: ${m.t} (+${m.reward.xp} XP)`);}}
+  if(changed){save();refreshHud();checkMedals();}}
+function checkMedals(){for(const m of MEDALS){if(m.ok()&&!S.medals.includes(m.id)){S.medals.push(m.id);save();refreshHud();
+  setTimeout(()=>toast(`🏅 Nova medalha: ${m.t}`),400);}}}
+function refreshHud(){
+  $("hudName").textContent=S.name;$("hudLv").textContent=level();$("hudXp").style.width=xpInLevel()+"%";
+  $("hudCoins").textContent=S.coins;$("hudCrys").textContent=S.crystals;$("hudMedals").textContent=S.medals.length;
+  $("profName").textContent=S.name;$("profLv").textContent=level();$("profXp").textContent=S.xp;
+  $("chLv").textContent=level();$("chXp").textContent=S.xp;$("chCoins").textContent=S.coins;$("chCrys").textContent=S.crystals;
+}
+
+/* ---------- painéis de interação ---------- */
+function openPanel(html){$("panelCard").innerHTML=html;$("panel").classList.add("on");}
+function closePanel(){$("panel").classList.remove("on");}
+function near(o,d=1.25){return Math.hypot(player.x-o.x,player.y-o.y)<=d;}
+function interact(){if(!playing||$("panel").classList.contains("on"))return;
+  const s=signs.find(s=>near(s)); if(s){S.signs=Math.min(3,S.signs+ (s.read?0:1));s.read=true;save();checkMissions();
+    openPanel(`<h2>🪧 Placa da ilha</h2><p>${SIGNS[s.tx]}</p><div class="row"><button class="btn" style="min-width:0" onclick="closePanel()">FECHAR</button></div>`);return;}
+  const c=chests.find(c=>near(c)); if(c){if(c.open){toast("Baú já aberto.");return;}
+    c.open=true;S.chests.push(c.id);save();gain(15,25,"🧰 Baú aberto!");checkMissions();return;}
+  if(near(portal,1.5)){S.portal=true;save();checkMissions();show("scrMap");stopPlay();return;}
+  toast("Aproxime-se de uma placa, baú ou do portal e toque em INTERAGIR.");
+}
+function openTherRegister(){
+  openPanel(`<h2>📝 Registro terapêutico</h2>
+  <p>Anote o que você fez hoje, seguindo a orientação do seu profissional. O jogo <b>não avalia</b> se a execução foi correta — é só o seu registro.</p>
+  <label class="check"><input type="checkbox" id="thFeito" ${S.ther.feito?"checked":""}> Fiz a orientação que recebi do meu profissional hoje.</label>
+  <label class="check"><input type="checkbox" id="thSentiu" ${S.ther.sentiu?"checked":""}> Registrei como me senti hoje.</label>
+  <div class="row"><button class="btn" style="min-width:0" id="thSave">SALVAR REGISTRO</button>
+  <button class="btn ghost" style="min-width:0;color:var(--navy);box-shadow:inset 0 0 0 2px #d8cfb8" onclick="closePanel()">FECHAR</button></div>`);
+  $("thSave").onclick=()=>{S.ther.feito=$("thFeito").checked;S.ther.sentiu=$("thSentiu").checked;save();closePanel();checkMissions();toast("📝 Registro salvo. Nessa caminhada ninguém está sozinho.");};
+}
+
+/* ---------- telas ---------- */
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));refreshHud();}
+function startPlay(){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  playing=true;$("hud").classList.add("on");$("controls").classList.add("on");$("btnMenu").classList.add("on");refreshHud();}
+function stopPlay(){playing=false;$("hud").classList.remove("on");$("controls").classList.remove("on");$("btnMenu").classList.remove("on");}
+$("btnPlay").onclick=()=>{startPlay();toast("🗺️ Explore a Ilha do Equilíbrio! ☰ abre as missões.");};
+$("btnChar").onclick=()=>{$("nameIn").value=S.name;show("scrChar");};
+$("btnSaveName").onclick=()=>{const v=$("nameIn").value.trim();if(v)S.name=v;save();refreshHud();toast("Nome salvo!");};
+$("btnAch").onclick=()=>{renderMedals();show("scrAch");};
+$("btnWorlds").onclick=()=>{renderWorlds();show("scrMap");};
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>show("scrHome"));
+$("btnMenu").onclick=()=>{renderMissions();stopPlay();show("scrMissions");};
+$("btnCloseMissions").onclick=()=>startPlay();
+function renderWorlds(){$("worldList").innerHTML=WORLDS.map((w,i)=>
+ `<button class="world ${w.open?"":"lock"}" style="background:${w.c}" data-w="${i}"><b>${w.open?"🏝️":"🔒"} ${w.n}</b><small>${w.d}</small></button>`).join("");
+ document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const w=WORLDS[+b.dataset.w];
+   if(w.open)startPlay();else toast(`🔒 ${w.n} — em breve.`);});}
+function renderMedals(){$("medalList").innerHTML=MEDALS.map(m=>{const has=S.medals.includes(m.id);
+  return `<div class="medal ${has?"":"off"}"><span class="ic">${m.ic}</span><span><b>${m.t}</b><br><small>${m.d}${has?" · conquistada ✓":""}</small></span></div>`;}).join("");}
+function renderMissions(){$("missionList").innerHTML=MISSIONS.map(m=>{const done=!!S.missions[m.id],cur=Math.min(m.goal,m.get());
+  return `<div class="mission ${done?"done":""}"><span class="tag ${m.tag}">${m.tagTx}</span>
+   <span style="flex:1"><span class="t"><b>${m.t}</b></span> <small>(${cur}/${m.goal}) · +${m.reward.xp} XP · +${m.reward.coins} 🪙</small>
+   <div class="bar"><i style="width:${cur/m.goal*100}%"></i></div>
+   ${m.ther&&!done?`<button class="btn alt" style="min-width:0;padding:8px 18px;font-size:14px;margin-top:8px" onclick="openTherRegister()">REGISTRAR</button>`:""}
+   </span>${done?"✅":""}</div>`;}).join("");}
+
+/* ---------- desenho ---------- */
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  r=Math.min(255,Math.max(0,r*f));g=Math.min(255,Math.max(0,g*f));b=Math.min(255,Math.max(0,b*f));
+  return `rgb(${r|0},${g|0},${b|0})`;}
+function diamond(cx,cy,w,h,fill){ctx.beginPath();ctx.moveTo(cx,cy-h/2);ctx.lineTo(cx+w/2,cy);ctx.lineTo(cx,cy+h/2);ctx.lineTo(cx-w/2,cy);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+function drawTile(t,ox,oy){const p=iso(t.x,t.y),cx=p.x+ox,cy=p.y+oy-t.h*14;
+  const top=t.h===2?"#8fd79e":(t.h===1?"#7BCB91":"#a9e2b4");
+  // laterais (terra)
+  ctx.fillStyle=shade(PAL.brown,.82);ctx.beginPath();
+  ctx.moveTo(cx-TW/2,cy);ctx.lineTo(cx,cy+TH/2);ctx.lineTo(cx,cy+TH/2+26);ctx.lineTo(cx-TW/2,cy+26);ctx.closePath();ctx.fill();
+  ctx.fillStyle=shade(PAL.brown,.62);ctx.beginPath();
+  ctx.moveTo(cx+TW/2,cy);ctx.lineTo(cx,cy+TH/2);ctx.lineTo(cx,cy+TH/2+26);ctx.lineTo(cx+TW/2,cy+26);ctx.closePath();ctx.fill();
+  diamond(cx,cy,TW,TH,top);
+  if(t.seed===0){ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.arc(cx+8,cy-2,2.2,0,7);ctx.arc(cx-11,cy+3,1.8,0,7);ctx.fill();}
+}
+function groundY(x,y,ox,oy){const p=iso(x,y);return{x:p.x+ox,y:p.y+oy-heightAt(x,y)*14};}
+function drawTree(tr,ox,oy,time){const g=groundY(tr.x,tr.y,ox,oy),s=tr.s;
+  ctx.fillStyle="rgba(16,38,83,.22)";ctx.beginPath();ctx.ellipse(g.x,g.y+3,26*s,9*s,0,0,7);ctx.fill();
+  ctx.fillStyle=PAL.brown;ctx.fillRect(g.x-5*s,g.y-34*s,10*s,36*s);
+  const sway=Math.sin(time/900+tr.x)*2;
+  for(const[dx,dy,r,c]of[[0,-58,30,"#4fae6d"],[-20,-44,21,"#7BCB91"],[20,-44,21,"#5fbf7d"],[0,-76,22,"#8fd79e"]]){
+    ctx.beginPath();ctx.arc(g.x+dx*s+sway,g.y+dy*s,r*s,0,7);ctx.fillStyle=c;ctx.fill();}
+  ctx.fillStyle=PAL.gold;for(const[dx,dy]of[[-14,-52],[12,-66],[4,-42]]){ctx.beginPath();ctx.arc(g.x+dx*s+sway,g.y+dy*s,3.4*s,0,7);ctx.fill();}
+}
+function drawCrystal(c,ox,oy,time){if(c.taken)return;const g=groundY(c.x,c.y,ox,oy);
+  const bob=Math.sin(time/450+c.x*2)*4;
+  ctx.fillStyle="rgba(54,190,208,.3)";ctx.beginPath();ctx.ellipse(g.x,g.y+2,15,6,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(g.x,g.y-20+bob);
+  ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(10,-2);ctx.lineTo(0,15);ctx.lineTo(-10,-2);ctx.closePath();
+  const gr=ctx.createLinearGradient(-10,-17,10,15);gr.addColorStop(0,"#c9f6fc");gr.addColorStop(.5,PAL.turq);gr.addColorStop(1,"#1d7f92");
+  ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=1.6;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(0,15);ctx.strokeStyle="rgba(255,255,255,.55)";ctx.stroke();ctx.restore();
+}
+function drawChest(c,ox,oy){const g=groundY(c.x,c.y,ox,oy);
+  ctx.fillStyle="rgba(16,38,83,.25)";ctx.beginPath();ctx.ellipse(g.x,g.y+3,24,8,0,0,7);ctx.fill();
+  ctx.fillStyle=shade(PAL.brown,.9);roundRect(g.x-21,g.y-24,42,25,6);ctx.fill();
+  ctx.fillStyle=PAL.brown;roundRect(g.x-21,g.y-(c.open?36:31),42,12,6);ctx.fill();
+  ctx.fillStyle=PAL.gold;roundRect(g.x-5,g.y-22,10,12,3);ctx.fill();
+  if(c.open){ctx.fillStyle="rgba(244,199,94,.85)";ctx.beginPath();ctx.arc(g.x,g.y-26,7,0,7);ctx.fill();}
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawSign(s,ox,oy){const g=groundY(s.x,s.y,ox,oy);
+  ctx.fillStyle="rgba(16,38,83,.22)";ctx.beginPath();ctx.ellipse(g.x,g.y+2,15,5,0,0,7);ctx.fill();
+  ctx.fillStyle=shade(PAL.brown,.75);ctx.fillRect(g.x-3,g.y-30,6,31);
+  ctx.fillStyle=PAL.cream;roundRect(g.x-19,g.y-48,38,22,6);ctx.fill();
+  ctx.strokeStyle=PAL.brown;ctx.lineWidth=2.4;ctx.stroke();
+  ctx.fillStyle=PAL.navy;ctx.font="900 14px system-ui";ctx.textAlign="center";ctx.fillText("i",g.x,g.y-32);
+}
+function drawPortal(ox,oy,time){const g=groundY(portal.x,portal.y,ox,oy);
+  ctx.fillStyle="rgba(16,38,83,.25)";ctx.beginPath();ctx.ellipse(g.x,g.y+3,34,11,0,0,7);ctx.fill();
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(g.x,g.y-52,26-i*6,46-i*9,0,0,7);
+    ctx.strokeStyle=i%2?PAL.gold:PAL.turq;ctx.lineWidth=5-i;ctx.globalAlpha=.75;
+    ctx.setLineDash([14,10]);ctx.lineDashOffset=-time/28*(i%2?-1:1);ctx.stroke();}
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  const gr=ctx.createRadialGradient(g.x,g.y-52,4,g.x,g.y-52,44);
+  gr.addColorStop(0,"rgba(201,246,252,.8)");gr.addColorStop(1,"rgba(54,190,208,.05)");
+  ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(g.x,g.y-52,24,44,0,0,7);ctx.fill();
+}
+/* Theo: ursinho amigurumi de crochê, faixa turquesa com coluna bordada */
+function drawTheo(ox,oy,time){const g=groundY(player.x,player.y,ox,oy);
+  const jumpPx=player.z*26, bob=player.moving?Math.abs(Math.sin(player.walk*9))*4:Math.sin(time/600)*1.4;
+  const cx=g.x,cy=g.y-jumpPx-bob, f=player.face;
+  ctx.fillStyle="rgba(16,38,83,.28)";ctx.beginPath();
+  ctx.ellipse(g.x,g.y+4,20-player.z*2.4,7-player.z,0,0,7);ctx.fill();
+  const yarn="#c99a6b",yarnD="#a87c4f",cream="#f3e3cb";
+  const stitch=(x,y,r)=>{ctx.strokeStyle="rgba(120,80,45,.35)";ctx.lineWidth=1.3;
+    for(let a=-.7;a<=.7;a+=.35){ctx.beginPath();ctx.arc(x,y,r,a,a+.22);ctx.stroke();}};
+  ctx.save();ctx.translate(cx,cy);ctx.scale(f,1);
+  const swing=player.moving?Math.sin(player.walk*9)*7:0;
+  // pernas
+  for(const s of[-1,1]){ctx.fillStyle=yarnD;ctx.beginPath();
+    ctx.ellipse(9*s,-4+(s>0?swing:-swing)*.35,8,6,0,0,7);ctx.fill();}
+  // corpo
+  let gr=ctx.createRadialGradient(-7,-38,6,0,-26,34);gr.addColorStop(0,"#e0b98a");gr.addColorStop(1,yarn);
+  ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(0,-26,21,24,0,0,7);ctx.fill();stitch(0,-26,16);stitch(0,-26,10);
+  ctx.fillStyle=cream;ctx.beginPath();ctx.ellipse(0,-20,12,14,0,0,7);ctx.fill();
+  // faixa turquesa diagonal com coluna bordada
+  ctx.save();ctx.beginPath();ctx.ellipse(0,-26,21,24,0,0,7);ctx.clip();
+  ctx.translate(0,-30);ctx.rotate(-.55);ctx.fillStyle=PAL.turq;ctx.fillRect(-26,-7,52,14);
+  ctx.fillStyle="#fff";for(let i=-3;i<=3;i++){ctx.beginPath();ctx.arc(i*7,0,2.5,0,7);ctx.fill();}
+  ctx.restore();
+  // braços
+  for(const s of[-1,1]){ctx.save();ctx.translate(19*s,-36);ctx.rotate(s*(.5+(player.moving?Math.sin(player.walk*9)*.45*s:Math.sin(time/600)*.06)));
+    ctx.fillStyle=yarn;ctx.beginPath();ctx.ellipse(0,11,7,13,0,0,7);ctx.fill();ctx.restore();}
+  // orelhas
+  for(const s of[-1,1]){ctx.fillStyle=yarn;ctx.beginPath();ctx.arc(16*s,-72,10,0,7);ctx.fill();
+    ctx.fillStyle=cream;ctx.beginPath();ctx.arc(16*s,-72,5.4,0,7);ctx.fill();}
+  // cabeça
+  gr=ctx.createRadialGradient(-8,-66,6,0,-58,32);gr.addColorStop(0,"#e8c294");gr.addColorStop(1,yarn);
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,-58,25,0,7);ctx.fill();stitch(0,-58,19);stitch(0,-58,13);
+  // focinho
+  ctx.fillStyle=cream;ctx.beginPath();ctx.ellipse(3,-49,11,8,0,0,7);ctx.fill();
+  ctx.fillStyle="#5b3a22";ctx.beginPath();ctx.ellipse(5,-52,4.6,3.4,0,0,7);ctx.fill();
+  ctx.strokeStyle="#5b3a22";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(5,-47,4,.15,Math.PI-.4);ctx.stroke();
+  // olhos e bochechas
+  ctx.fillStyle="#2b1c10";for(const s of[-1,1]){ctx.beginPath();ctx.arc(9*s+2,-60,3.1,0,7);ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(9*s+3,-61.2,1.1,0,7);ctx.fill();ctx.fillStyle="#2b1c10";}
+  ctx.fillStyle="rgba(244,150,140,.55)";for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(16*s+1,-52,5,3.4,0,0,7);ctx.fill();}
+  ctx.restore();
+  // nome
+  ctx.font="900 13px system-ui";ctx.textAlign="center";
+  ctx.fillStyle="rgba(16,38,83,.65)";const wdt=ctx.measureText(S.name).width+16;
+  roundRect(cx-wdt/2,cy-104,wdt,20,10);ctx.fill();
+  ctx.fillStyle=PAL.cream;ctx.fillText(S.name,cx,cy-90);
+}
+function draw(time){
+  // céu e mar
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#aee9f2");sky.addColorStop(.45,"#6fd3e2");sky.addColorStop(1,"#2b9db5");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  for(let i=0;i<5;i++){const cx=((i*271+time/90)%(W+220))-110,cy=36+(i*47)%90;
+    ctx.beginPath();ctx.ellipse(cx,cy,44,15,0,0,7);ctx.ellipse(cx+30,cy+4,32,12,0,0,7);ctx.fill();}
+  // ondas
+  ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=2;
+  for(let i=0;i<7;i++){const y=H*.55+i*H*.065;ctx.beginPath();
+    for(let x=0;x<=W;x+=26)ctx.lineTo(x,y+Math.sin(x/46+time/700+i)*3);ctx.stroke();}
+  // câmera segue o Theo
+  const pp=iso(player.x,player.y);
+  cam.x+=((W/2-pp.x)-cam.x)*.08; cam.y+=((H*.56-pp.y)-cam.y)*.08;
+  const ox=cam.x,oy=cam.y;
+  const sorted=[...tiles].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+  for(const t of sorted)drawTile(t,ox,oy);
+  const objs=[
+    ...trees.map(o=>({y:o.x+o.y,f:()=>drawTree(o,ox,oy,time)})),
+    ...crystals.map(o=>({y:o.x+o.y,f:()=>drawCrystal(o,ox,oy,time)})),
+    ...chests.map(o=>({y:o.x+o.y,f:()=>drawChest(o,ox,oy)})),
+    ...signs.map(o=>({y:o.x+o.y,f:()=>drawSign(o,ox,oy)})),
+    {y:portal.x+portal.y,f:()=>drawPortal(ox,oy,time)},
+    {y:player.x+player.y+.01,f:()=>drawTheo(ox,oy,time)},
+  ].sort((a,b)=>a.y-b.y);
+  for(const o of objs)o.f();
+}
+/* ---------- laço principal ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing){
+    let dx=joy.dx,dy=joy.dy;
+    if(keys["arrowleft"]||keys["a"])dx-=1; if(keys["arrowright"]||keys["d"])dx+=1;
+    if(keys["arrowup"]||keys["w"])dy-=1; if(keys["arrowdown"]||keys["s"])dy+=1;
+    const m=Math.hypot(dx,dy); player.moving=m>.12;
+    if(player.moving){dx/=Math.max(1,m);dy/=Math.max(1,m);
+      // tela -> mundo isométrico
+      const wx=(dx/ (TW/2) + dy/(TH/2))/2, wy=(dy/(TH/2) - dx/(TW/2))/2;
+      const wm=Math.hypot(wx,wy), sp=3.1*dt;
+      const nx=player.x+wx/wm*sp, ny=player.y+wy/wm*sp;
+      if(walkable(nx,player.y))player.x=nx;
+      if(walkable(player.x,ny))player.y=ny;
+      if(Math.abs(dx)>.1)player.face=dx>0?1:-1;
+      player.walk+=dt*2.2; S.steps+=dt*7;
+      if(Math.floor(S.steps)%40===0)checkMissions();
+      // coletar cristal ao passar
+      for(const c of crystals){if(!c.taken&&Math.hypot(player.x-c.x,player.y-c.y)<.55){
+        c.taken=true;S.crysTaken.push(c.id);S.crystals++;save();gain(10,5,"💎 Cristal coletado!");checkMissions();}}
+    }
+    if(player.z>0||player.vz>0){player.z+=player.vz*dt;player.vz-=13*dt;if(player.z<=0){player.z=0;player.vz=0;}}
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+refreshHud();checkMedals();
+requestAnimationFrame(loop);
+/* gancho de teste (simulação) */
+window.__RW={S,player,crystals,chests,signs,portal,MISSIONS,MEDALS,startPlay,interact,jump,checkMissions,level,walkable,
+  setPos:(x,y)=>{player.x=x;player.y=y;}};
+</script></body></html>
