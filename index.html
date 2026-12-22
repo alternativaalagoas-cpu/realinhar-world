@@ -40,6 +40,7 @@ h1 .w{color:var(--cyan);text-shadow:0 0 22px rgba(95,242,255,.65)}
 .chip{background:rgba(6,16,42,.78);border:1.5px solid rgba(95,242,255,.5);border-radius:12px;padding:7px 12px;font-weight:900;font-size:14px;white-space:nowrap}
 .chip small{display:block;font-size:10px;color:#9fd8ff;letter-spacing:1px}
 #combo{color:var(--gold);font-size:19px;font-style:italic}
+#objChip{font-size:12.5px;max-width:34vw}#objChip span{display:block;white-space:normal;line-height:1.25}#objChip.low{border-color:#ff4d8d;color:#ffd3e2;animation:heartPulse .55s ease-in-out infinite alternate}
 #xpbar{width:130px;height:8px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin-top:4px}
 #xpfill{height:100%;background:linear-gradient(90deg,var(--turq),var(--gold));width:0%}
 #toast{position:absolute;left:50%;top:98px;width:max-content;max-width:min(92vw,560px);text-align:center;transform:translate(-50%,-8px) scale(.96);z-index:6;background:rgba(6,16,42,.94);border:2px solid var(--gold);color:#fff;font-weight:900;font-style:italic;padding:8px 16px;border-radius:14px;font-size:clamp(13px,2.2vw,17px);line-height:1.3;opacity:0;pointer-events:none;transition:.18s;box-shadow:0 10px 28px rgba(0,0,0,.45)}
@@ -72,8 +73,10 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
 .storycard .chapter{color:var(--gold);font-weight:900;letter-spacing:2px;font-size:12px;text-transform:uppercase}
 .storycard h2{margin:6px 0 8px;font-size:clamp(24px,4.4vw,38px);font-style:italic;text-transform:uppercase;line-height:1}
 .storycard p{color:#e3f1ff;font-size:clamp(15px,2.4vw,18.5px);line-height:1.55;margin:0 0 14px}
-#storyIcon{font-size:52px;line-height:1;margin-bottom:8px}
+#storyIcon{font-size:52px;line-height:1;margin-bottom:8px;animation:floaty 2s ease-in-out infinite;display:inline-block}
 .dots{display:flex;gap:7px;margin:12px 0}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25)}.dots i.on{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+#pause .panel{padding:12px 16px}#pause h2{font-size:23px}#pause p{margin:4px 0}#pause .btn{margin:3px;padding:10px 20px;font-size:15px}#pause .btn.small{padding:8px 14px;font-size:13px}
+@media(max-height:500px){#pause .panel{padding:8px 14px;max-height:96dvh}#pause h2{font-size:19px;margin:0}#pause p{margin:2px 0;font-size:12px}#pause .btn{margin:2px;padding:7px 16px;font-size:13.5px}#pause .btn.small{padding:6px 12px;font-size:12px}}
 @media(orientation:portrait) and (max-width:700px){#storyTheo{display:none}}
 @media(orientation:portrait) and (max-width:700px){#rotate{display:flex;inset:auto auto 158px 50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:7px 14px;font-size:13px;pointer-events:none;background:rgba(8,22,51,.88);border:1.5px solid rgba(95,242,255,.5);border-radius:99px;z-index:4}#hud{flex-wrap:wrap;padding:8px;gap:6px}.chip{font-size:12.5px;padding:6px 9px;border-radius:10px}#xpbar{width:74px}#hearts{font-size:16px;letter-spacing:2px}#topbtns{top:132px;right:8px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:96vw;gap:6px}.tbtn{padding:7px 10px;font-size:11.5px;border-radius:9px}#toast{top:178px}#controls{padding:0 10px calc(10px + env(safe-area-inset-bottom))}#joy{width:104px;height:104px;flex:none}#stick{width:46px;height:46px}.acts{gap:7px}.act{width:54px;height:54px;font-size:10px}.act.big{width:68px;height:68px;font-size:12px}.menuwrap{flex-direction:column;gap:6px;text-align:center}#theoMenu{width:min(44vw,190px);max-height:34vh}h1{font-size:clamp(34px,11vw,48px)}.tag{margin:6px 0 10px}.btn{padding:11px 18px;font-size:15px;margin:4px}.panel{max-height:92dvh;padding:14px}.storycard{padding:16px;max-width:94vw}}
 </style></head><body>
@@ -81,6 +84,7 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
 <canvas id="cv"></canvas>
 <div id="hud">
   <div class="chip"><small>NÍVEL <span id="lvl">1</span> · XP</small><span id="xp">0</span><div id="xpbar"><div id="xpfill"></div></div><span id="hearts" aria-label="Vida do Theo"></span></div>
+  <div class="chip" id="objChip"><small>🎯 OBJETIVO</small><span id="objective">Explore a ilha</span></div>
   <div class="chip" id="comboChip" style="display:none"><small>COMBO</small><span id="combo">x1</span></div>
   <div class="chip" id="timerChip" style="display:none"><small>TEMPO</small><span id="timer">60</span>s</div>
   <div class="chip"><small>CRISTAIS · MOEDAS</small>◆ <span id="crys">0</span> &nbsp;● <span id="coins">0</span></div>
@@ -90,7 +94,6 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   <button class="tbtn" id="btnMissions">Missões</button>
   <button class="tbtn" id="btnSound">🔊 Som</button>
   <button class="tbtn" id="btnPause">⏸ Pausa</button>
-  <button class="tbtn" id="btnMenu">Menu</button>
 </div>
 <div id="toast"></div>
 <div id="controls">
@@ -131,12 +134,7 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   <img id="theoChar" style="width:190px;filter:drop-shadow(0 14px 20px rgba(0,0,0,.5))" alt="Theo">
   <p>Ursinho de crochê, mascote oficial do Espaço Realinhar. Usa a coluna branca e azul para espantar os monstrinhos dos desafios da ilha — Curvinha, Má Posturinha, Nózinho da Rigidez e o Senhor Repouso e acompanha você em cada missão: acolhimento, coragem, evolução e conquistas.</p>
   <p id="charStats" style="font-weight:900;color:var(--gold)"></p>
-  <h2 style="font-size:19px;margin-top:14px">🛒 Lojinha do Theo</h2>
-  <p style="font-size:13.5px">Gaste suas moedas: <b>● <span id="shopCoins">0</span></b></p>
-  <button class="btn small gold" id="buyHeal">❤️ Curar tudo · 30 moedas</button><br>
-  <button class="btn small" id="buyStrong">⚔️ Coluna forte (+1 dano) · 150 moedas</button><br>
-  <button class="btn small" id="buyHeart">💖 Coração extra (máx. 8) · 200 moedas</button>
-  <p id="shopMsg" style="font-size:13px;font-weight:800;color:var(--gold);min-height:18px"></p>
+  <p style="font-size:13.5px">🛒 A <b>Lojinha do Theo</b> fica na tela de <b>pausa (⏸)</b> durante o jogo.</p>
   <p style="font-size:12.5px">Progresso salvo neste aparelho. A sincronização com a clínica faz parte do conceito online do jogo.</p>
   <button class="btn small ghost" data-back>Voltar</button>
 </div></div>
@@ -169,11 +167,17 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   </div>
 </div></div>
 
-<div class="screen" id="pause"><div class="panel" style="text-align:center;max-width:420px">
+<div class="screen" id="pause"><div class="panel" style="text-align:center;max-width:460px">
   <h2>⏸ Pausado</h2><p>O jogo está congelado — nenhum monstrinho te acerta aqui.</p>
-  <button class="btn gold" id="btnResume">▶ Continuar</button><br>
-  <button class="btn" id="btnRestart">↺ Voltar ao início da ilha</button><br>
-  <button class="btn ghost" id="btnQuitMenu">Sair para o menu</button>
+  <button class="btn gold" id="btnResume">▶ Continuar</button>
+  <h2 style="font-size:18px;margin:10px 0 2px">🛒 Lojinha do Theo</h2>
+  <p style="font-size:13.5px">Suas moedas: <b>● <span id="shopCoins">0</span></b></p>
+  <button class="btn small gold" id="buyHeal">❤️ Curar tudo · 15 moedas</button><br>
+  <button class="btn small" id="buyStrong">⚔️ Coluna forte (+1 dano) · 150 moedas</button><br>
+  <button class="btn small" id="buyHeart">💖 Coração extra (máx. 8) · 200 moedas</button>
+  <p id="shopMsg" style="font-size:13px;font-weight:800;color:var(--gold);min-height:18px"></p>
+  <button class="btn small ghost" id="btnRestart">↺ Início da ilha</button>
+  <button class="btn small ghost" id="btnQuitMenu">Sair para o menu</button>
 </div></div>
 
 <div id="rotate">🔄 Gira o celular — o jogo é horizontal</div>
@@ -235,9 +239,9 @@ function nextToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;cons
 function clearToasts(){toastQueue=[];toastBusy=false;clearTimeout(toastT);document.getElementById('toast').classList.remove('show')}
 function floater(x,y,t,c){floaters.push({x,y,t,c:c||'#F4C75E',life:1})}
 function burst(x,y,z,c,n){for(let i=0;i<(n||14);i++)particles.push({x,y,z,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,vz:Math.random()*220,life:.7,c})}
-function gainXP(n){S.xp+=n;save();hud()}
+function gainXP(n){const before=level();S.xp+=n;save();hud();if(level()>before){sfx('fanfare');toast('⭐ NÍVEL '+level()+'! O Theo está evoluindo 💙');burst(P.x,P.y,P.z+70,'#F4C75E',36)}}
 function medal(id,name){if(!S.medals.includes(id)){S.medals.push(id);save();sfx('fanfare');toast('🏅 Conquista: '+name);gainXP(25)}}
-function mission(id){if(!S.missions[id]){S.missions[id]=1;save();gainXP(20)}}
+function mission(id){if(!S.missions[id]){S.missions[id]=1;save();gainXP(20);try{const m=MISSIONS.find(k=>k[0]===id);if(m)toast('🎯 Missão completa: '+m[1]+' · +20 XP')}catch(e){}}}
 function hud(){
  document.getElementById('xp').textContent=S.xp;
  document.getElementById('lvl').textContent=level();
@@ -249,6 +253,10 @@ function hud(){
  document.getElementById('combo').textContent='x'+Math.min(4,1+Math.floor(combo/3))+' · '+combo;
  document.getElementById('timerChip').style.display=rush>0?'block':'none';
  document.getElementById('timer').textContent=Math.ceil(rush);
+ try{const oc=document.getElementById('objChip'),oe=document.getElementById('objective');
+  if(P.hp<=2&&P.hp>0){oe.textContent='❤️ Vida baixa — ⏸ Pausa e cura por 15 moedas';oc.classList.add('low')}
+  else{oc.classList.remove('low');const nx=MISSIONS.find(m=>!S.missions[m[0]]);
+   oe.textContent=nx?(nx[1]+' · '+Math.min(nx[3](),nx[4])+'/'+nx[4]):'🏆 Ilha recuperada! Bata seu recorde no Desafio 60s'}}catch(e){}
  const heartsEl=document.getElementById('hearts');heartsEl.innerHTML='<span class="full">'+'♥'.repeat(Math.max(0,P.hp))+'</span><span class="empty">'+'♡'.repeat(Math.max(0,(S.maxhp||5)-P.hp))+'</span>';heartsEl.classList.toggle('low',P.hp<=2);
 }
 
@@ -263,7 +271,7 @@ const STORY=[
 let storyIdx=0,storyReturn='game';
 function renderStory(){const p=STORY[storyIdx];
  document.getElementById('storyIcon').textContent=p[0];
- document.getElementById('storyChapter').textContent=p[1];
+ document.getElementById('storyChapter').textContent=p[1]+' · '+(storyIdx+1)+'/'+STORY.length;
  document.getElementById('storyTitle').textContent=p[1].split('· ')[1]||'';
  document.getElementById('storyText').textContent=p[2];
  document.getElementById('storyDots').innerHTML=STORY.map((_,i)=>`<i class="${i<=storyIdx?'on':''}"></i>`).join('');
@@ -285,6 +293,8 @@ let AC=null,master=null,musicTimer=null,noteStep=0;
 function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}
  try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  master=AC.createGain();master.gain.value=S.muted?0:.9;master.connect(AC.destination);
+ try{const dl=AC.createDelay(1);dl.delayTime.value=.27;const fb=AC.createGain();fb.gain.value=.24;const wet=AC.createGain();wet.gain.value=.13;
+  master.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(AC.destination)}catch(e){}
  startMusic()}
 function tone(f,t0,dur,type,vol,slideTo){if(!AC)return;
  const o=AC.createOscillator(),g=AC.createGain();
@@ -315,6 +325,7 @@ function sfx(name,arg){if(!AC||S.muted)return;const t=AC.currentTime;
  else if(name==='good'){tone(784,t,.16,'sine',.14);tone(1047,t+.08,.22,'sine',.14)}
  else if(name==='bad')tone(220,t,.28,'triangle',.12,165);
  else if(name==='fanfare'){[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*.1,.34,'triangle',.16))}
+ else if(name==='buy'){[988,1319,1568].forEach((f,i)=>tone(f,t+i*.06,.18,'sine',.13))}
  else if(name==='rush'){[440,554,659,880].forEach((f,i)=>tone(f,t+i*.07,.2,'square',.07))}}
 // música de fundo: arpejo alegre em dó maior, baixo suave — mais rápida no Desafio 60s
 const CHORDS=[[261.6,329.6,392,523.3],[220,261.6,329.6,440],[174.6,220,261.6,349.2],[196,246.9,293.7,392]];
@@ -326,6 +337,7 @@ function startMusic(){if(musicTimer)return;
    tone(ch[mel]*2,t,.34,'triangle',.045);
    if(pos%2===0)tone(ch[0]/2,t,.5,'sine',.075);
    if(pos===4)tone(ch[2],t,.4,'sine',.035);
+   if(pos===0)ch.forEach(f=>tone(f,t,1.9,'triangle',.016)); // pad do acorde
   }
   noteStep++;
   musicTimer=setTimeout(tick,rush>0?165:255)};
@@ -346,7 +358,7 @@ function show(id){clearToasts();keys={};joy={x:0,y:0,on:false};const st=document
  document.getElementById('hud').classList.toggle('on',inGame);
  document.getElementById('controls').classList.toggle('on',inGame);
  document.getElementById('topbtns').classList.toggle('on',inGame);
- playing=inGame; if(inGame)P.invuln=Math.max(P.invuln,1.2); if(id==='missions')renderMissions(); if(id==='ach')renderAch(); if(id==='char')renderChar(); hud()}
+ playing=inGame; if(inGame)P.invuln=Math.max(P.invuln,1.2); if(id==='missions')renderMissions(); if(id==='ach')renderAch(); if(id==='char'||id==='pause')renderChar(); hud()}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show('menu'));
 document.getElementById('btnPlay').onclick=startGame;
 document.getElementById('btnWorlds').onclick=()=>show('worlds');
@@ -354,7 +366,6 @@ document.getElementById('btnChar').onclick=()=>show('char');
 document.getElementById('btnAch').onclick=()=>show('ach');
 document.getElementById('btnMissions').onclick=()=>show('missions');
 document.getElementById('btnCloseMissions').onclick=()=>show(null);
-document.getElementById('btnMenu').onclick=()=>show('pause');
 document.getElementById('btnPause').onclick=()=>{sfx('ui');show('pause')};
 document.getElementById('btnResume').onclick=()=>{sfx('ui');show(null)};
 document.getElementById('btnRestart').onclick=()=>{P.hp=S.maxhp||5;P.x=900;P.y=980;P.z=0;P.vz=0;P.invuln=3;cam.x=P.x-VW/2;cam.y=P.y-VH/2;hud();show(null);toast('🏝️ Theo voltou ao início da ilha, vida cheia!')};
@@ -369,7 +380,7 @@ function renderChar(){document.getElementById('charStats').textContent=`Nível $
  document.getElementById('buyStrong').textContent=S.strong?'⚔️ Coluna forte ✔ comprada':'⚔️ Coluna forte (+1 dano) · 150 moedas';
  document.getElementById('buyHeart').textContent=(S.maxhp||5)>=8?'💖 Coração extra ✔ máximo (8)':'💖 Coração extra ('+(S.maxhp||5)+'/8) · 200 moedas'}
 function shopMsg(t){document.getElementById('shopMsg').textContent=t;renderChar();hud()}
-document.getElementById('buyHeal').onclick=()=>{if(P.hp>=(S.maxhp||5)){shopMsg('Vida já está cheia 💙');return}if(S.coins<30){shopMsg('Faltam moedas — espante monstrinhos e colete cristais!');sfx('bad');return}S.coins-=30;P.hp=S.maxhp||5;save();sfx('good');shopMsg('❤️ Vida cheia!')};
+document.getElementById('buyHeal').onclick=()=>{if(P.hp>=(S.maxhp||5)){shopMsg('Vida já está cheia 💙');return}if(S.coins<15){shopMsg('Faltam moedas — espante monstrinhos e colete cristais!');sfx('bad');return}S.coins-=15;P.hp=S.maxhp||5;save();sfx('buy');shopMsg('❤️ Vida cheia!')};
 document.getElementById('buyStrong').onclick=()=>{if(S.strong){shopMsg('Já comprada ⚔️');return}if(S.coins<150){shopMsg('Faltam moedas para a Coluna forte!');sfx('bad');return}S.coins-=150;S.strong=1;save();sfx('fanfare');shopMsg('⚔️ Coluna forte! +1 de dano em cada giro')};
 document.getElementById('buyHeart').onclick=()=>{if((S.maxhp||5)>=8){shopMsg('Máximo de corações 💖');return}if(S.coins<200){shopMsg('Faltam moedas para o coração extra!');sfx('bad');return}S.coins-=200;S.maxhp=(S.maxhp||5)+1;P.hp=S.maxhp;save();sfx('fanfare');shopMsg('💖 Agora são '+S.maxhp+' corações!')};
 const MISSIONS=[['adv','🗺️ Aventura','Colete 10 cristais na ilha',()=>Math.min(S.crystals,10),10],['rush','⚡ Desafio relâmpago','Colete o máximo em 60 segundos',()=>S.bestRush,15],['enigmaM','🧩 Enigma','Resolva a sequência das runas',()=>S.missions.enigmaM?3:Math.max(0,enigma.round-1),3],['move','🏃 Movimento','Use dash e pule entre plataformas',()=>S.missions.move?1:0,1],['therapyM','💙 Terapêutica','Registre a orientação do profissional',()=>Math.min(S.therapy,1),1],['monsters','💙 Desafios da ilha','Espante 5 monstrinhos usando a coluna branca e azul',()=>Math.min(S.kills,5),5]];
@@ -453,8 +464,11 @@ function update(dt){
    if(rushScore>=15)medal('rush15','15 cristais no Desafio 60s');
    save();toast(`⚡ Fim! ${rushScore} cristais · Rank ${rank} · recorde ${S.bestRush}`);crystals=scatter(26)}hud()}
  // crystals
+ if(rush<=0&&crystals.filter(c=>!c.got).length<8)crystals.push(...scatter(6));
  for(const c of crystals){if(c.got)continue;
-  if(Math.hypot(P.x-c.x,P.y-c.y)<58&&Math.abs(P.z-c.z)<95){
+  const cd=Math.hypot(P.x-c.x,P.y-c.y);
+  if(cd<150&&cd>1&&Math.abs(P.z-c.z)<95){c.x+=(P.x-c.x)*Math.min(1,dt*5);c.y+=(P.y-c.y)*Math.min(1,dt*5)} // ímã suave
+  if(cd<58&&Math.abs(P.z-c.z)<95){
    c.got=true;combo++;comboT=3.2;if(combo>(S.bestCombo||0)){S.bestCombo=combo;save()}sfx('crystal',combo);
    const mult=Math.min(4,1+Math.floor(combo/3));
    S.crystals++;S.coins+=1*mult;save();
@@ -488,8 +502,8 @@ function update(dt){
  trail=trail.filter(t=>{t.life-=dt;return t.life>0});
  cam.x+=((P.x-VW/2)-cam.x)*Math.min(1,dt*6);
  cam.y+=((P.y-VH/2)-cam.y)*Math.min(1,dt*6);
- cam.x=Math.max(-160,Math.min(WORLD.w-VW+160,cam.x));
- cam.y=Math.max(-160,Math.min(WORLD.h-VH+160,cam.y));
+ cam.x=VW>=WORLD.w+160?(WORLD.w-VW)/2:Math.max(-80,Math.min(WORLD.w-VW+80,cam.x));
+ cam.y=VH>=WORLD.h+160?(WORLD.h-VH)/2:Math.max(-80,Math.min(WORLD.h-VH+80,cam.y));
 }
 function updateMonsters(dt){
  for(const m of monsters){
@@ -534,6 +548,8 @@ function drawPlatform(p,mv){
  const[x,y]=iso(p.x,p.y),lift=p.z*.55,cx=x+p.w/2,top=y-lift;
  ctx.fillStyle='rgba(3,40,45,.38)';ctx.beginPath();ctx.ellipse(cx,y+p.h*.72,p.w*.48,28,0,0,7);ctx.fill();
  if(drawAsset('platform',cx,top+p.h*.96,p.w*1.08,1,false)){
+   // contorno luminoso: plataforma JOGÁVEL (dá pra pisar)
+   ctx.save();ctx.strokeStyle='rgba(95,242,255,.38)';ctx.lineWidth=3;roundRect(x+8,top+8,p.w-16,p.h*.6,30);ctx.stroke();ctx.restore();
    if(mv){ctx.save();ctx.strokeStyle='rgba(95,242,255,.9)';ctx.lineWidth=4;ctx.setLineDash([12,9]);roundRect(x-8,top-12,p.w+16,p.h*.72,34);ctx.stroke();ctx.restore()}
    return}
  const g=ctx.createLinearGradient(x,top,x,y+p.h-lift);g.addColorStop(0,'#1d6f8e');g.addColorStop(1,'#123a63');
@@ -541,6 +557,11 @@ function drawPlatform(p,mv){
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function drawCrystal(c,t){
  const[x,y]=iso(c.x,c.y),bob=Math.sin(t*3+c.x)*6,yy=y-c.z*.55+8+bob;
+ // anel pulsante no chão: cristal COLETÁVEL (diferente dos decorativos grandes)
+ ctx.save();const pr=.5+.5*Math.sin(t*4+c.x);
+ ctx.fillStyle='rgba(4,35,35,.30)';ctx.beginPath();ctx.ellipse(x,y-c.z*.55+10,24,7,0,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(95,242,255,'+(.45+.45*pr)+')';ctx.lineWidth=3;
+ ctx.beginPath();ctx.ellipse(x,y-c.z*.55+10,26+pr*9,8+pr*3,0,0,7);ctx.stroke();ctx.restore();
  ctx.save();ctx.shadowColor='#5ff2ff';ctx.shadowBlur=22;
  if(!drawAsset('crystal',x,yy,58,1,false)){
   ctx.translate(x,yy-26);const g=ctx.createLinearGradient(0,-24,0,24);g.addColorStop(0,'#d9fbff');g.addColorStop(.5,'#36BED0');g.addColorStop(1,'#1466a3');
@@ -561,7 +582,7 @@ function drawTheo(x,y,z,dir,scale,alpha,runPhase){
  const s=scale,mv=P.moving||P.dash>0,air=z>P.ground+6,now=performance.now();
  const bob=mv&&!air?Math.abs(Math.sin(runPhase))*8*s:Math.sin(now/460)*2.4*s;
  ctx.save();ctx.globalAlpha=alpha*(P.invuln>0&&alpha===1?(Math.sin(now/45)>0?.45:1):1);
- ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+7,44*s,12*s,0,0,7);ctx.fill();
+ const shK=Math.max(.45,1-Math.max(0,z-P.ground)/260);ctx.fillStyle='rgba(0,0,0,'+(.35*shK)+')';ctx.beginPath();ctx.ellipse(x,y+7,44*s*shK,12*s*shK,0,0,7);ctx.fill();
  ctx.translate(x,y-z*.55-bob);ctx.scale(dir*s,s);
  if(mv&&!air)ctx.rotate(Math.sin(runPhase)*.035);
  const sw=mv?Math.sin(runPhase):0,sw2=mv?Math.sin(runPhase+Math.PI):0;
@@ -795,12 +816,14 @@ function drawMonster(m,t){
  else if(m.type==='bat'){bob=34+Math.sin(m.ph)*13}
  else bob=Math.abs(Math.sin(m.ph))*(m.type==='wolf'?4:5);
  ctx.save();
- ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(x,y+6,w*.34,11,0,0,7);ctx.fill();
+ const msh=Math.max(.5,1-(bob+m.z)/220);ctx.fillStyle='rgba(0,0,0,'+(.32*msh)+')';ctx.beginPath();ctx.ellipse(x,y+6,w*.34*msh,11*msh,0,0,7);ctx.fill();
  ctx.translate(x,y-m.z*.55-bob);ctx.scale(m.dir,1);ctx.scale(2-sqy,sqy);
  const k=w/104;ctx.scale(k,k);
  if(m.flash>0)ctx.filter='brightness(2.2) saturate(.5)';
  drawCuteMonster(m,t);
  ctx.restore();
+ if(m.type==='wolf'){ctx.save();ctx.font='900 17px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';const ny=y-m.z*.55-bob-w*.98;ctx.strokeText('👑 Senhor Repouso',x,ny);ctx.fillStyle='#ffe29a';ctx.fillText('👑 Senhor Repouso',x,ny);ctx.restore()}
+ else if(playing&&Math.hypot(P.x-m.x,P.y-m.y)<340&&m.stun<=0){ctx.save();ctx.font='900 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#ff9d5c';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=4;ctx.fillText('!',x,y-m.z*.55-bob-w*.95+Math.sin(t*8)*3);ctx.restore()}
  if(m.hp<m.maxhp){const bw=64;ctx.fillStyle='rgba(0,0,0,.5)';roundRect(x-bw/2,y-m.z*.55-bob-w*.92,bw,9,5);ctx.fill();
   ctx.fillStyle=m.hp/m.maxhp>.4?'#3dff7a':'#ff9d5c';roundRect(x-bw/2+1.5,y-m.z*.55-bob-w*.92+1.5,(bw-3)*Math.max(0,m.hp/m.maxhp),6,3);ctx.fill()}
 }
@@ -824,6 +847,10 @@ function draw(t){
  ctx.fillStyle='rgba(255,255,255,.7)';
  for(let i=0;i<70;i++){const sx=(i*173-cam.x*.25)%(W+40),sy=(i*97)%(H*.6);ctx.globalAlpha=.25+.55*Math.abs(Math.sin(t*2+i));ctx.fillRect((sx+W+40)%(W+40)-20,sy,2.4,2.4)}
  ctx.globalAlpha=1;
+ // nuvens suaves em parallax sobre o mar
+ ctx.fillStyle='rgba(255,255,255,.16)';
+ for(let i=0;i<9;i++){const cx=((i*331-t*14-cam.x*.18)%(W+340)+(W+340))%(W+340)-170,cy=34+(i*67)%(H*.5),r=34+(i%3)*17;
+  ctx.beginPath();ctx.ellipse(cx,cy,r*1.7,r*.52,0,0,7);ctx.ellipse(cx+r*.8,cy+7,r*1.15,r*.42,0,0,7);ctx.fill()}
  ctx.save();ctx.scale(Z,Z); // câmera afastada: vê mais do mapa
  // illustrated adventure island terrain
  const[ix,iy]=iso(-260,-170);
@@ -877,6 +904,7 @@ function draw(t){
  for(const f of floaters){const[x,y]=iso(f.x,f.y);ctx.globalAlpha=Math.max(0,f.life);ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(f.t,x,y);ctx.fillStyle=f.c;ctx.fillText(f.t,x,y)}
  ctx.globalAlpha=1;
  ctx.restore();
+ const db=document.getElementById('btnDash');if(db)db.style.opacity=P.dashCd>0?.45:1;
  // combo timer ring text
  if(combo>1&&playing){ctx.font='italic 900 30px system-ui';ctx.fillStyle='#F4C75E';ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=5;
    const txt='COMBO '+combo+'  x'+Math.min(4,1+Math.floor(combo/3));
