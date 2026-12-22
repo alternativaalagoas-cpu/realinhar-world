@@ -2,6 +2,13 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>REALINHAR WORLD — Ilha do Equilíbrio</title>
+<meta name="theme-color" content="#102653">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Realinhar World">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+
 <style>
 :root{--navy:#081633;--navy2:#102653;--turq:#36BED0;--cyan:#5ff2ff;--cream:#F5F1E8;--gold:#F4C75E;--green:#7BCB91;--pink:#ff4d8d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
@@ -240,6 +247,31 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
 #bossTrack{height:12px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;border:1.5px solid rgba(255,255,255,.4)}
 #bossFill{height:100%;width:100%;border-radius:99px;transition:width .25s;background:linear-gradient(90deg,#b46bff,#ff4d8d)}
 @media(orientation:portrait) and (max-width:700px){#bossBar{top:276px}}
+
+/* v17 cinematic intro + icon */
+#intro{position:fixed;inset:0;z-index:60;overflow:hidden;background:linear-gradient(180deg,#04102e 0%,#0a2a5e 45%,#0b5d73 78%,#08384d);cursor:pointer;transition:opacity .7s ease}
+#intro.hide{opacity:0;pointer-events:none}
+#intro .cam{position:absolute;inset:-6%;animation:introCam 4.6s ease-out forwards}
+@keyframes introCam{from{transform:scale(1.18) translateY(3%)}to{transform:scale(1) translateY(0)}}
+#intro .sun{position:absolute;right:16%;top:12%;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#fff7cf,#f4c75e 45%,rgba(244,199,94,0) 72%);animation:introPulse 2.2s ease-in-out infinite}
+@keyframes introPulse{50%{transform:scale(1.12);opacity:.85}}
+#intro .island{position:absolute;left:50%;bottom:-16%;width:118%;height:58%;transform:translateX(-50%);border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 0%,#8fe6a8 0,#35b879 38%,#147a68 72%,#0a4d5c);box-shadow:0 -18px 60px rgba(95,242,255,.35) inset}
+#intro .hill{position:absolute;right:9%;bottom:24%;width:34%;height:38%;background:linear-gradient(160deg,#2b8f71,#0d5c5e);clip-path:polygon(18% 100%,38% 28%,55% 8%,76% 30%,100% 100%)}
+#introSpine{position:absolute;right:17%;bottom:39%;height:46%;filter:drop-shadow(0 0 24px rgba(244,199,94,.95));animation:introSpine 2.4s ease-in-out infinite}
+@keyframes introSpine{50%{transform:translateY(-10px) rotate(1.5deg)}}
+#introTheo{position:absolute;left:12%;bottom:17%;height:48%;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45));animation:introWalk 4.2s ease-out forwards}
+@keyframes introWalk{0%{transform:translateX(-70%) translateY(0) rotate(-3deg)}25%{transform:translateX(10%) translateY(-16px) rotate(3deg)}50%{transform:translateX(55%) translateY(0) rotate(-3deg)}75%{transform:translateX(95%) translateY(-16px) rotate(3deg)}100%{transform:translateX(125%) translateY(0) rotate(0)}}
+#intro .pt{position:absolute;border-radius:50%;background:#ffe89a;box-shadow:0 0 12px #f4c75e;animation:introPt linear infinite}
+@keyframes introPt{from{transform:translateY(20px);opacity:0}25%{opacity:1}to{transform:translateY(-46vh);opacity:0}}
+#introTitle{position:absolute;left:0;right:0;top:9%;text-align:center;opacity:0;animation:introTitle 1.1s .9s ease-out forwards}
+#introTitle h1{text-shadow:0 6px 30px rgba(0,0,0,.65)}
+#introTitle p{margin:8px 0 0;font-weight:800;color:#ffe89a;letter-spacing:2px;text-transform:uppercase;font-size:clamp(11px,2.4vw,17px)}
+@keyframes introTitle{from{opacity:0;transform:translateY(-26px) scale(.94)}to{opacity:1;transform:none}}
+#introIcon{width:74px;height:74px;border-radius:20px;box-shadow:0 12px 30px rgba(0,0,0,.5);border:2px solid rgba(244,199,94,.8)}
+#btnSkipIntro{position:absolute;right:18px;bottom:18px;z-index:2;background:rgba(8,22,51,.75);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:99px;padding:10px 18px;font-weight:900;cursor:pointer}
+#intro .bar{position:absolute;left:0;right:0;height:7vh;background:#000;z-index:1}#intro .bar.top{top:0}#intro .bar.bot{bottom:0}
+.menuIcon{width:58px;height:58px;border-radius:16px;vertical-align:middle;margin-right:10px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+@media(orientation:portrait){#introTheo{left:2%;height:36%}#introSpine{right:7%;height:38%;bottom:42%}#introTitle{top:11%}}
 </style></head><body>
 <div id="game">
 <canvas id="cv"></canvas>
@@ -278,11 +310,12 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   </div>
 </div>
 
+<div id="intro" role="button" aria-label="Pular introdução"><div class="cam"><div class="sun"></div><div class="island"></div><div class="hill"></div><img id="introSpine" alt="Coluna de Ouro torta em S"><img id="introTheo" alt="Theo"></div><div id="introTitle"><img id="introIcon" src="icon-192.png" alt="Ícone REALINHAR WORLD"><h1>Realinhar<br><span class="w">World</span></h1><p>Salve a Coluna de Ouro</p></div><div class="bar top"></div><div class="bar bot"></div><button id="btnSkipIntro">Pular ▶▶</button></div>
 <div class="screen on" id="menu">
   <div class="menuwrap">
     <img id="theoMenu" alt="Theo em desenho cartoon, ursinho de crochê do Espaço Realinhar">
     <div>
-      <div class="online"><span class="dot"></span> ONLINE · ESPAÇO REALINHAR</div>
+      <div class="online"><img class="menuIcon" src="icon-192.png" alt=""><span class="dot"></span> ONLINE · ESPAÇO REALINHAR</div>
       <h1>Realinhar<br><span class="w">World</span></h1>
       <p class="tag">Salve a <b>Coluna de Ouro</b> 🦴✨<br>Nessa caminhada, ninguém está sozinho.</p>
       <button class="btn gold" id="btnPlay">▶ Jogar</button><br>
@@ -290,7 +323,7 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
       <button class="btn ghost" id="btnChar">Personagem</button>
       <button class="btn ghost" id="btnAch">Conquistas</button>
       <button class="btn ghost" id="btnStory">📖 História</button>
-      <button class="btn ghost" id="btnSoundMenu">🔊 Som</button>
+      <button class="btn ghost" id="btnSoundMenu">🔊 Som</button><button class="btn ghost" id="btnIntro">🎬 Intro</button>
     </div>
   </div>
 </div>
@@ -1456,4 +1489,19 @@ function draw(t){
 }
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;try{update(dt);draw(now/1000)}catch(e){}requestAnimationFrame(loop)}
 hud();setMuted(!!S.muted);requestAnimationFrame(loop);
+</script><script>
+/* v17 cinematic intro */
+(function(){const intro=document.getElementById('intro');if(!intro)return;
+ const th=document.getElementById('introTheo'),sp=document.getElementById('introSpine');
+ if(typeof THEO_SRC!=='undefined')th.src=THEO_SRC;
+ if(typeof GOLD_S_SRC!=='undefined')sp.src=GOLD_S_SRC;
+ for(let i=0;i<42;i++){const d=document.createElement('span');d.className='pt';const z=3+Math.random()*6;d.style.cssText=`left:${Math.random()*100}%;bottom:${Math.random()*35}%;width:${z}px;height:${z}px;animation-duration:${2.4+Math.random()*2.6}s;animation-delay:${Math.random()*2}s`;intro.querySelector('.cam').appendChild(d)}
+ let timer=setTimeout(endIntro,4600);
+ function endIntro(){clearTimeout(timer);intro.classList.add('hide');setTimeout(()=>intro.style.display='none',750)}
+ intro.addEventListener('pointerdown',e=>{e.preventDefault();endIntro()});
+ window.replayIntro=function(){intro.style.display='block';requestAnimationFrame(()=>intro.classList.remove('hide'));
+  [th,sp,intro.querySelector('.cam'),document.getElementById('introTitle')].forEach(el=>{el.style.animation='none';void el.offsetWidth;el.style.animation=''});
+  clearTimeout(timer);timer=setTimeout(endIntro,4600)};
+ const b=document.getElementById('btnIntro');if(b)b.onclick=()=>window.replayIntro();
+})();
 </script></body></html>
