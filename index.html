@@ -89,6 +89,7 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   <button class="tbtn" id="btnRush">⚡ Desafio 60s</button>
   <button class="tbtn" id="btnMissions">Missões</button>
   <button class="tbtn" id="btnSound">🔊 Som</button>
+  <button class="tbtn" id="btnPause">⏸ Pausa</button>
   <button class="tbtn" id="btnMenu">Menu</button>
 </div>
 <div id="toast"></div>
@@ -130,6 +131,12 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   <img id="theoChar" style="width:190px;filter:drop-shadow(0 14px 20px rgba(0,0,0,.5))" alt="Theo">
   <p>Ursinho de crochê, mascote oficial do Espaço Realinhar. Usa a coluna branca e azul para espantar os monstrinhos dos desafios da ilha — Curvinha, Má Posturinha, Nózinho da Rigidez e o Senhor Repouso e acompanha você em cada missão: acolhimento, coragem, evolução e conquistas.</p>
   <p id="charStats" style="font-weight:900;color:var(--gold)"></p>
+  <h2 style="font-size:19px;margin-top:14px">🛒 Lojinha do Theo</h2>
+  <p style="font-size:13.5px">Gaste suas moedas: <b>● <span id="shopCoins">0</span></b></p>
+  <button class="btn small gold" id="buyHeal">❤️ Curar tudo · 30 moedas</button><br>
+  <button class="btn small" id="buyStrong">⚔️ Coluna forte (+1 dano) · 150 moedas</button><br>
+  <button class="btn small" id="buyHeart">💖 Coração extra (máx. 8) · 200 moedas</button>
+  <p id="shopMsg" style="font-size:13px;font-weight:800;color:var(--gold);min-height:18px"></p>
   <p style="font-size:12.5px">Progresso salvo neste aparelho. A sincronização com a clínica faz parte do conceito online do jogo.</p>
   <button class="btn small ghost" data-back>Voltar</button>
 </div></div>
@@ -162,6 +169,13 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
   </div>
 </div></div>
 
+<div class="screen" id="pause"><div class="panel" style="text-align:center;max-width:420px">
+  <h2>⏸ Pausado</h2><p>O jogo está congelado — nenhum monstrinho te acerta aqui.</p>
+  <button class="btn gold" id="btnResume">▶ Continuar</button><br>
+  <button class="btn" id="btnRestart">↺ Voltar ao início da ilha</button><br>
+  <button class="btn ghost" id="btnQuitMenu">Sair para o menu</button>
+</div></div>
+
 <div id="rotate">🔄 Gira o celular — o jogo é horizontal</div>
 </div>
 <script>
@@ -175,12 +189,12 @@ const mapImg=new Image();mapImg.src=MAP_SRC;const assetImg=new Image();assetImg.
 const ASSETS={"tree": [34, 6, 204, 243], "pine": [336, 6, 144, 243], "platform": [551, 6, 257, 243], "crystal": [850, 6, 205, 243], "sign": [46, 262, 180, 243], "chest": [283, 278, 250, 211], "portal": [578, 262, 203, 243], "stone": [822, 268, 259, 231], "slime": [6, 536, 259, 208], "goblin": [306, 518, 204, 243], "bat": [550, 545, 259, 190], "wolf": [822, 524, 259, 232]};
 document.getElementById('menu').style.background=`linear-gradient(90deg,rgba(6,16,42,.88),rgba(6,16,42,.45) 58%,rgba(6,16,42,.12)),url(${MAP_SRC}) center/cover`;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let W=0,H=0,DPR=1,Z=0.66,VW=0,VH=0; // Z = zoom da câmera (menor = vê mais mapa)
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);Z=Math.max(.5,Math.min(.68,Math.min(W,H)/650));VW=W/Z;VH=H/Z}
+let W=0,H=0,DPR=1,Z=0.41,VW=0,VH=0; // Z = zoom da câmera (menor = vê mais mapa)
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);Z=Math.max(.32,Math.min(.44,Math.min(W,H)/950));VW=W/Z;VH=H/Z}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,120));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 // ---------- save ----------
 let S={};try{S=JSON.parse(localStorage.getItem('rw2')||'{}')}catch(e){S={}}
-S=Object.assign({xp:0,coins:0,crystals:0,medals:[],missions:{},bestRush:0,therapy:0,kills:0,storySeen:0,muted:0,bestCombo:0,chestsOpened:0},S);
+S=Object.assign({xp:0,coins:0,crystals:0,medals:[],missions:{},bestRush:0,therapy:0,kills:0,storySeen:0,muted:0,bestCombo:0,chestsOpened:0,strong:0,maxhp:5},S);
 function save(){try{localStorage.setItem('rw2',JSON.stringify(S))}catch(e){}}
 const level=()=>1+Math.floor(S.xp/300);
 // ---------- world ----------
@@ -205,13 +219,13 @@ function buildWorld(){
 }
 buildWorld();
 // ---------- monstros ----------
-const MTYPES={slime:{hp:2,sp:82,xp:12,coins:6,w:104,name:'Curvinha'},goblin:{hp:4,sp:112,xp:22,coins:12,w:104,name:'Má Posturinha'},bat:{hp:2,sp:158,xp:18,coins:9,w:112,name:'Nózinho da Rigidez'},wolf:{hp:6,sp:128,xp:40,coins:22,w:138,name:'Senhor Repouso'}};
+const MTYPES={slime:{hp:2,sp:82,xp:8,coins:4,w:104,name:'Curvinha'},goblin:{hp:4,sp:112,xp:14,coins:8,w:104,name:'Má Posturinha'},bat:{hp:2,sp:158,xp:12,coins:6,w:112,name:'Nózinho da Rigidez'},wolf:{hp:6,sp:128,xp:26,coins:15,w:138,name:'Senhor Repouso'}};
 let monsters=[];
 function spawnMonsters(){const spots=[[760,760,'slime'],[980,560,'goblin'],[1250,820,'slime'],[1500,620,'bat'],[1720,980,'goblin'],[900,1150,'bat'],[560,1180,'slime'],[2050,900,'wolf'],[2250,760,'goblin'],[1450,1250,'slime'],[1850,420,'bat'],[1150,350,'goblin'],[2350,1250,'wolf'],[700,300,'bat']];
  monsters=spots.map((a,i)=>{const t=MTYPES[a[2]];return{type:a[2],x:a[0],y:a[1],sx:a[0],sy:a[1],z:a[2]==='bat'?70:0,hp:t.hp,maxhp:t.hp,dir:-1,ph:Math.random()*9,wt:0,tx:a[0],ty:a[1],kx:0,ky:0,flash:0,dead:0,lastSwing:0,touchCd:0,stun:0}})}
 spawnMonsters();
 // ---------- player ----------
-const P={x:900,y:980,z:0,vz:0,dir:1,vx:0,vy:0,dash:0,dashCd:0,ground:0,run:0,hp:5,invuln:0,atkT:0,atkCd:0,swing:0,moving:false};
+const P={x:900,y:980,z:0,vz:0,dir:1,vx:0,vy:0,dash:0,dashCd:0,ground:0,run:0,hp:(S.maxhp||5),invuln:0,atkT:0,atkCd:0,swing:0,moving:false};
 let cam={x:900-640,y:980-300},keys={},joy={x:0,y:0,on:false};
 let combo=0,comboT=0,rush=0,rushScore=0,particles=[],floaters=[],trail=[];
 let enigma={state:'idle',seq:[],step:0,round:0,showT:0};
@@ -235,7 +249,7 @@ function hud(){
  document.getElementById('combo').textContent='x'+Math.min(4,1+Math.floor(combo/3))+' · '+combo;
  document.getElementById('timerChip').style.display=rush>0?'block':'none';
  document.getElementById('timer').textContent=Math.ceil(rush);
- const heartsEl=document.getElementById('hearts');heartsEl.innerHTML='<span class="full">'+'♥'.repeat(Math.max(0,P.hp))+'</span><span class="empty">'+'♡'.repeat(Math.max(0,5-P.hp))+'</span>';heartsEl.classList.toggle('low',P.hp<=2);
+ const heartsEl=document.getElementById('hearts');heartsEl.innerHTML='<span class="full">'+'♥'.repeat(Math.max(0,P.hp))+'</span><span class="empty">'+'♡'.repeat(Math.max(0,(S.maxhp||5)-P.hp))+'</span>';heartsEl.classList.toggle('low',P.hp<=2);
 }
 
 // ---------- história ----------
@@ -255,7 +269,7 @@ function renderStory(){const p=STORY[storyIdx];
  document.getElementById('storyDots').innerHTML=STORY.map((_,i)=>`<i class="${i<=storyIdx?'on':''}"></i>`).join('');
  document.getElementById('btnStoryNext').textContent=storyIdx>=STORY.length-1?'▶ Jogar!':'Continuar ▶'}
 function openStory(ret){storyIdx=0;storyReturn=ret;renderStory();show('story')}
-function enterGame(){initAudio();cam.x=P.x-VW/2;cam.y=P.y-VH/2;P.invuln=Math.max(P.invuln,1.6);show(null);toast('💙 ATACAR gira a coluna nos monstrinhos da coluna!')}
+function enterGame(){initAudio();if(P.hp<=0)P.hp=S.maxhp||5;hud();cam.x=P.x-VW/2;cam.y=P.y-VH/2;P.invuln=Math.max(P.invuln,1.6);show(null);toast('💙 ATACAR gira a coluna nos monstrinhos da coluna!')}
 function closeStory(forceGame){S.storySeen=1;save();
  if(!forceGame&&storyReturn==='menu'){show('menu');return}
  enterGame()}
@@ -326,7 +340,7 @@ document.getElementById('btnSoundMenu').onclick=()=>{initAudio();setMuted(!S.mut
 addEventListener('pointerdown',initAudio,{once:false});
 addEventListener('keydown',initAudio);
 // ---------- screens ----------
-const screens=['menu','worlds','char','ach','missions','story'];
+const screens=['menu','worlds','char','ach','missions','story','pause'];
 function show(id){clearToasts();keys={};joy={x:0,y:0,on:false};const st=document.getElementById('stick');if(st)st.style.transform='translate(-50%,-50%)';screens.forEach(s=>document.getElementById(s).classList.toggle('on',s===id));
  const inGame=!id;
  document.getElementById('hud').classList.toggle('on',inGame);
@@ -340,21 +354,32 @@ document.getElementById('btnChar').onclick=()=>show('char');
 document.getElementById('btnAch').onclick=()=>show('ach');
 document.getElementById('btnMissions').onclick=()=>show('missions');
 document.getElementById('btnCloseMissions').onclick=()=>show(null);
-document.getElementById('btnMenu').onclick=()=>show('menu');
+document.getElementById('btnMenu').onclick=()=>show('pause');
+document.getElementById('btnPause').onclick=()=>{sfx('ui');show('pause')};
+document.getElementById('btnResume').onclick=()=>{sfx('ui');show(null)};
+document.getElementById('btnRestart').onclick=()=>{P.hp=S.maxhp||5;P.x=900;P.y=980;P.z=0;P.vz=0;P.invuln=3;cam.x=P.x-VW/2;cam.y=P.y-VH/2;hud();show(null);toast('🏝️ Theo voltou ao início da ilha, vida cheia!')};
+document.getElementById('btnQuitMenu').onclick=()=>show('menu');
+function togglePause(){if(playing)show('pause');else if(document.getElementById('pause').classList.contains('on'))show(null)}
 const WORLDS=[['🏝️ Ilha do Equilíbrio','Equilíbrio, coordenação e o Cristal do Equilíbrio.',1],['🌬️ Vale da Respiração','Respiração tridimensional. Em breve.',0],['⛰️ Montanhas da Força','Estabilização e força. Em breve.',0],['🌲 Floresta da Autocorreção','Autocorreção tridimensional. Em breve.',0],['🏰 Castelo da Evolução','Desafios combinados. Em breve.',0]];
 document.getElementById('worldGrid').innerHTML=WORLDS.map(w=>`<button class="world ${w[2]?'':'lock'}" data-w="${w[2]}"><b>${w[0]}</b><span>${w[1]}</span></button>`).join('');
 document.querySelectorAll('.world').forEach(b=>b.onclick=()=>{if(b.dataset.w==='1')show(null);else toast('🔒 Em breve — complete a Ilha do Equilíbrio')});
 const ACHS=[['first','Primeiro cristal',()=>Math.min(S.crystals,1),1],['combo10','Combo x10',()=>Math.min(S.bestCombo||0,10),10],['rush15','15 cristais no Desafio 60s',()=>Math.min(S.bestRush,15),15],['enigma','Enigma das runas resolvido',()=>S.medals.includes('enigma')?1:0,1],['chests','Todos os baús abertos',()=>Math.min(S.chestsOpened||0,3),3],['therapy','Missão terapêutica registrada',()=>Math.min(S.therapy,1),1],['hunter10','10 monstrinhos espantados',()=>Math.min(S.kills,10),10]];
 function renderAch(){document.getElementById('achList').innerHTML=ACHS.map(a=>{const got=S.medals.includes(a[0]),cur=a[2]();return `<div class="mission ${got?'done':''}"><div class="ic">${got?'🏅':'🔒'}</div><div style="flex:1"><b>${a[1]} <span class="prog">${cur}/${a[3]}</span></b><span>${got?'Conquistada ✔':'Em andamento'}</span><div class="bar"><i style="width:${Math.min(100,cur/a[3]*100)}%"></i></div></div></div>`}).join('')+`<p>Recorde no Desafio 60s: <b>${S.bestRush}</b> cristais</p>`}
-function renderChar(){document.getElementById('charStats').textContent=`Nível ${level()} · ${S.xp} XP · ◆ ${S.crystals} · ● ${S.coins} · 🏅 ${S.medals.length}`}
+function renderChar(){document.getElementById('charStats').textContent=`Nível ${level()} · ${S.xp} XP · ◆ ${S.crystals} · ● ${S.coins} · 🏅 ${S.medals.length}`;const sc=document.getElementById('shopCoins');if(sc)sc.textContent=S.coins;
+ document.getElementById('buyStrong').textContent=S.strong?'⚔️ Coluna forte ✔ comprada':'⚔️ Coluna forte (+1 dano) · 150 moedas';
+ document.getElementById('buyHeart').textContent=(S.maxhp||5)>=8?'💖 Coração extra ✔ máximo (8)':'💖 Coração extra ('+(S.maxhp||5)+'/8) · 200 moedas'}
+function shopMsg(t){document.getElementById('shopMsg').textContent=t;renderChar();hud()}
+document.getElementById('buyHeal').onclick=()=>{if(P.hp>=(S.maxhp||5)){shopMsg('Vida já está cheia 💙');return}if(S.coins<30){shopMsg('Faltam moedas — espante monstrinhos e colete cristais!');sfx('bad');return}S.coins-=30;P.hp=S.maxhp||5;save();sfx('good');shopMsg('❤️ Vida cheia!')};
+document.getElementById('buyStrong').onclick=()=>{if(S.strong){shopMsg('Já comprada ⚔️');return}if(S.coins<150){shopMsg('Faltam moedas para a Coluna forte!');sfx('bad');return}S.coins-=150;S.strong=1;save();sfx('fanfare');shopMsg('⚔️ Coluna forte! +1 de dano em cada giro')};
+document.getElementById('buyHeart').onclick=()=>{if((S.maxhp||5)>=8){shopMsg('Máximo de corações 💖');return}if(S.coins<200){shopMsg('Faltam moedas para o coração extra!');sfx('bad');return}S.coins-=200;S.maxhp=(S.maxhp||5)+1;P.hp=S.maxhp;save();sfx('fanfare');shopMsg('💖 Agora são '+S.maxhp+' corações!')};
 const MISSIONS=[['adv','🗺️ Aventura','Colete 10 cristais na ilha',()=>Math.min(S.crystals,10),10],['rush','⚡ Desafio relâmpago','Colete o máximo em 60 segundos',()=>S.bestRush,15],['enigmaM','🧩 Enigma','Resolva a sequência das runas',()=>S.missions.enigmaM?3:Math.max(0,enigma.round-1),3],['move','🏃 Movimento','Use dash e pule entre plataformas',()=>S.missions.move?1:0,1],['therapyM','💙 Terapêutica','Registre a orientação do profissional',()=>Math.min(S.therapy,1),1],['monsters','💙 Desafios da ilha','Espante 5 monstrinhos usando a coluna branca e azul',()=>Math.min(S.kills,5),5]];
-function renderMissions(){document.getElementById('missionList').innerHTML=MISSIONS.map(m=>{const cur=m[3](),goal=m[4],done=!!S.missions[m[0]];return `<div class="mission ${done?'done':''}"><div class="ic">${m[1].split(' ')[0]}</div><div style="flex:1"><b>${m[1].slice(2)} <span class="prog">${cur}/${goal}</span>${done?' ✔':''}</b><span>${m[2]}</span><div class="bar"><i style="width:${Math.min(100,cur/goal*100)}%"></i></div></div></div>`}).join('')}
+function renderMissions(){document.getElementById('missionList').innerHTML=MISSIONS.map(m=>{const cur=m[3](),goal=m[4],done=!!S.missions[m[0]];return `<div class="mission ${done?'done':''}"><div class="ic">${m[1].split(' ')[0]}</div><div style="flex:1"><b>${m[1].slice(2)} <span class="prog">${cur}/${goal}</span>${done?' ✔':''}</b><span>${m[2]} · recompensa +20 XP</span><div class="bar"><i style="width:${Math.min(100,cur/goal*100)}%"></i></div></div></div>`}).join('')}
 document.getElementById('btnTherapy').onclick=()=>{sfx('good');const first=!S.therapy;S.therapy++;save();mission('therapyM');medal('therapy','Missão terapêutica registrada');if(first){gainXP(30);S.coins+=10;save();toast('💙 Registrado! +30 XP · participação conta, validação é do profissional')}else toast('💙 Registrado! Participação conta, validação é do profissional');hud();renderMissions()};
 // ---------- rush ----------
 document.getElementById('btnRush').onclick=startRush;
 function startRush(){initAudio();sfx('rush');show(null);rush=60;rushScore=0;combo=0;crystals=scatter(30);toast('⚡ DESAFIO 60s — corre, Theo!');hud()}
 // ---------- input ----------
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' ')jump();if(e.key.toLowerCase()==='e')act();if(e.key.toLowerCase()==='f'||e.key.toLowerCase()==='j')attack();if(e.key==='Shift')dash()});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key.toLowerCase()==='p'){togglePause();return}keys[e.key.toLowerCase()]=1;if(e.key===' ')jump();if(e.key.toLowerCase()==='e')act();if(e.key.toLowerCase()==='f'||e.key.toLowerCase()==='j')attack();if(e.key==='Shift')dash()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 const joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
 function joyMove(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -376,7 +401,7 @@ function hurtPlayer(m){if(!playing||P.invuln>0||P.dash>0)return;sfx('hurt');P.hp
  m.kx=-Math.cos(a)*640;m.ky=-Math.sin(a)*460;m.stun=2.2;m.touchCd=3.5; // monstro recua e fica tonto: sem dano em sequência
  monsters.forEach(k=>{const d=Math.hypot(k.x-P.x,k.y-P.y);if(k!==m&&d<280&&k.dead<=0){const aa=Math.atan2(k.y-P.y,k.x-P.x);k.kx=Math.cos(aa)*520;k.ky=Math.sin(aa)*380;k.stun=Math.max(k.stun||0,2.2);k.touchCd=3.5}}); // onda de recuo: respiro pra escapar
  burst(P.x,P.y,P.z+60,'#ff4d8d',18);floater(P.x,P.y-90,'♥ -1','#ff4d8d');hud();
- if(P.hp<=0){P.hp=5;P.x=900;P.y=980;P.z=0;P.invuln=3.5;cam.x=P.x-VW/2;cam.y=P.y-VH/2;monsters.forEach(k=>{if(Math.hypot(k.x-P.x,k.y-P.y)<420){k.x=k.sx;k.y=k.sy;k.stun=2}});toast('💫 Theo desmaiou e acordou no início da ilha!')}else toast('💥 '+MTYPES[m.type].name+' te acertou!')}
+ if(P.hp<=0){const custo=Math.min(25,Math.floor(S.coins*.1));S.coins-=custo;save();P.hp=S.maxhp||5;P.x=900;P.y=980;P.z=0;P.vz=0;P.invuln=4;combo=0;cam.x=P.x-VW/2;cam.y=P.y-VH/2;monsters.forEach(k=>{if(Math.hypot(k.x-P.x,k.y-P.y)<520){k.x=k.sx;k.y=k.sy;k.stun=2.5;k.touchCd=4}});hud();toast('💫 Theo desmaiou, acordou no início da ilha com vida cheia'+(custo?' e perdeu '+custo+' moedas':'')+'!')}else toast('💥 '+MTYPES[m.type].name+' te acertou!')}
 function groundAt(x,y){
  let g=0;
  for(const p of platforms)if(x>p.x&&x<p.x+p.w&&y>p.y&&y<p.y+p.h)g=Math.max(g,p.z);
@@ -386,7 +411,7 @@ function groundAt(x,y){
 function act(){
  if(!playing)return;
  for(const c of chests)if(!c.open&&Math.hypot(P.x-c.x,P.y-c.y)<95&&Math.abs(P.z-c.z)<60){
-   c.open=true;S.chestsOpened=(S.chestsOpened||0)+1;sfx('chest');if(P.hp<5)P.hp++;S.coins+=30;save();gainXP(35);burst(c.x,c.y,c.z+40,'#F4C75E',26);floater(c.x,c.y-60,'+30 moedas','#F4C75E');
+   c.open=true;S.chestsOpened=(S.chestsOpened||0)+1;sfx('chest');if(P.hp<(S.maxhp||5))P.hp++;S.coins+=20;save();gainXP(25);burst(c.x,c.y,c.z+40,'#F4C75E',26);floater(c.x,c.y-60,'+20 moedas','#F4C75E');
    if(chests.every(k=>k.open))medal('chests','Todos os baús abertos');hud();return}
  for(const s of signs)if(Math.hypot(P.x-s.x,P.y-s.y)<95){toast('🪧 '+s.t);return}
  // enigma start / rune touch handled by proximity in update; act near runes starts
@@ -397,7 +422,7 @@ function startEnigma(){enigma={state:'show',seq:[],step:0,round:1,showT:0};
  for(let i=0;i<3;i++)enigma.seq.push(Math.floor(Math.random()*4));
  toast('🧩 Observe a sequência das runas...')}
 function enigmaNext(){enigma.round++;
- if(enigma.round>3){enigma.state='idle';medal('enigma','Enigma das runas resolvido');mission('enigmaM');gainXP(80);S.coins+=40;save();hud();toast('🧩 ENIGMA RESOLVIDO! +80 XP +40 moedas');burst(2090,635,60,'#F4C75E',40);return}
+ if(enigma.round>3){enigma.state='idle';medal('enigma','Enigma das runas resolvido');mission('enigmaM');gainXP(60);S.coins+=30;save();hud();toast('🧩 ENIGMA RESOLVIDO! +60 XP +30 moedas');burst(2090,635,60,'#F4C75E',40);return}
  enigma.seq.push(Math.floor(Math.random()*4));enigma.state='show';enigma.showT=0;enigma.step=0;toast('🧩 Rodada '+enigma.round+' — observa!')}
 // ---------- update ----------
 function update(dt){
@@ -432,9 +457,9 @@ function update(dt){
   if(Math.hypot(P.x-c.x,P.y-c.y)<58&&Math.abs(P.z-c.z)<95){
    c.got=true;combo++;comboT=3.2;if(combo>(S.bestCombo||0)){S.bestCombo=combo;save()}sfx('crystal',combo);
    const mult=Math.min(4,1+Math.floor(combo/3));
-   S.crystals++;S.coins+=2*mult;save();
+   S.crystals++;S.coins+=1*mult;save();
    if(rush>0){rushScore++;crystals.push(scatter(1)[0])}
-   gainXP(6*mult);floater(c.x,c.y-50,'◆ +'+(6*mult)+' XP'+(mult>1?' x'+mult:''),mult>2?'#ff4d8d':'#5ff2ff');
+   gainXP(4*mult);floater(c.x,c.y-50,'◆ +'+(4*mult)+' XP'+(mult>1?' x'+mult:''),mult>2?'#ff4d8d':'#5ff2ff');
    burst(c.x,c.y,c.z+30,'#5ff2ff',16);
    medal('first','Primeiro cristal');
    if(combo>=10)medal('combo10','Combo x10');
@@ -484,7 +509,7 @@ function updateMonsters(dt){
   if(P.atkT>.05&&m.lastSwing!==P.swing){
    const hx=P.x+P.dir*78,hy=P.y-6;
    if(Math.hypot(m.x-hx,m.y-hy)<118&&Math.abs(P.z-m.z)<110){
-    m.lastSwing=P.swing;const dmg=P.dash>0?2:1;m.hp-=dmg;sfx('hit');m.flash=.18;
+    m.lastSwing=P.swing;const dmg=(P.dash>0?2:1)+(S.strong?1:0);m.hp-=dmg;sfx('hit');m.flash=.18;
     m.kx=P.dir*560;m.ky=(m.y-P.y)*4;
     burst(m.x,m.y,m.z+55,'#5ff2ff',16);floater(m.x,m.y-95,'⚔ -'+dmg,'#ffffff');
     if(m.hp<=0){sfx('defeat');m.dead=12;S.kills++;S.coins+=t.coins;save();gainXP(t.xp);
