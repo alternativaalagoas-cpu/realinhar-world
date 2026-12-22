@@ -210,6 +210,36 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
 #spineMini{position:static;width:30px;height:56px;flex:none}
 #finaleCanvas{position:static;width:min(24vw,150px);height:auto;filter:drop-shadow(0 0 26px rgba(244,199,94,.85))}
 @media(orientation:portrait) and (max-width:700px){#spineChip{order:4;padding:4px 10px 4px 6px}#spinePct{font-size:13px}}
+
+/* ===== v15 correções pós-playtest ===== */
+.screen{overflow-y:auto}
+#toast{top:auto;bottom:104px;max-width:min(88vw,520px);font-size:clamp(12.5px,2vw,15.5px)}
+@media(orientation:portrait) and (max-width:700px){#toast{top:222px;bottom:auto}}
+@media(max-height:500px){
+ #toast{bottom:92px}
+ .screen{padding:8px}
+ #theoMenu{width:min(27vw,215px);max-height:76vh}
+ h1{font-size:clamp(30px,6vw,46px)}
+ .tag{margin:5px 0 8px;font-size:13px}
+ .btn{padding:9px 17px;font-size:14px;margin:3px}
+ .online{font-size:10.5px;padding:4px 9px}
+ #topbtns{top:94px;gap:5px}
+ .tbtn{padding:3px 10px 3px 3px;font-size:10.5px}
+ .tbtn .tic{width:22px;height:22px;font-size:12px}
+ #joy{width:122px;height:122px}#stick{width:54px;height:54px}
+ .act{width:60px;height:60px}.act.big{width:78px;height:78px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ .tbtn{padding:3px 9px 3px 3px;font-size:10px}.tbtn .tic{width:21px;height:21px;font-size:11.5px}
+}
+#bossBar{position:absolute;left:50%;top:96px;transform:translateX(-50%);z-index:5;display:none;width:min(56vw,380px);
+ background:linear-gradient(180deg,rgba(23,52,110,.94),rgba(6,16,42,.94));border:2px solid #b46bff;border-radius:16px;
+ padding:7px 14px 9px;box-shadow:0 10px 24px rgba(0,0,0,.5);pointer-events:none;text-align:center}
+#bossBar.on{display:block}
+#bossBar b{font-size:13px;font-style:italic;letter-spacing:.4px;color:#e6ccff}
+#bossTrack{height:12px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;border:1.5px solid rgba(255,255,255,.4)}
+#bossFill{height:100%;width:100%;border-radius:99px;transition:width .25s;background:linear-gradient(90deg,#b46bff,#ff4d8d)}
+@media(orientation:portrait) and (max-width:700px){#bossBar{top:276px}}
 </style></head><body>
 <div id="game">
 <canvas id="cv"></canvas>
@@ -237,6 +267,7 @@ select,textarea{width:100%;border-radius:10px;border:2px solid rgba(95,242,255,.
 </div>
 <div id="buffs"></div>
 <div id="toast"></div>
+<div id="bossBar"><b>👑 SENHOR REPOUSO</b><div id="bossTrack"><div id="bossFill"></div></div></div>
 <div id="controls">
   <div id="joy"><div id="stick"></div></div>
   <div class="acts">
@@ -353,8 +384,8 @@ function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,120));if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 // ---------- save ----------
 let S={};try{S=JSON.parse(localStorage.getItem('rw2')||'{}')}catch(e){S={}}
-S=Object.assign({xp:0,coins:0,crystals:0,medals:[],missions:{},bestRush:0,therapy:0,kills:0,storySeen:0,muted:0,bestCombo:0,chestsOpened:0,strong:0,maxhp:5,quest:0,questBase:0,qc:{crystals:0,kills:0,drops:0,wolf:0},dropsGot:0,goldSaved:0,story2Seen:0},S);
-S.qc=Object.assign({crystals:0,kills:0,drops:0,wolf:0},S.qc||{});
+S=Object.assign({xp:0,coins:0,crystals:0,medals:[],missions:{},bestRush:0,therapy:0,kills:0,storySeen:0,muted:0,bestCombo:0,chestsOpened:0,strong:0,maxhp:5,quest:0,questBase:0,qc:{crystals:0,kills:0,drops:0,wolf:0,enigma:0},dropsGot:0,goldSaved:0,story2Seen:0},S);
+S.qc=Object.assign({crystals:0,kills:0,drops:0,wolf:0,enigma:0},S.qc||{});
 function save(){try{localStorage.setItem('rw2',JSON.stringify(S))}catch(e){}}
 const level=()=>1+Math.floor(S.xp/300);
 // ---------- world ----------
@@ -366,22 +397,25 @@ const platforms=[
 ];
 const moving={x:1180,y:620,w:190,h:110,z:95,ph:0};
 let crystals=[],chests=[],signs=[],runes=[];
-function scatter(n){const a=[];for(let i=0;i<n;i++){const p=Math.random()<.45?platforms[Math.floor(Math.random()*platforms.length)]:null;
- if(p)a.push({x:p.x+30+Math.random()*(p.w-60),y:p.y+30+Math.random()*(p.h-60),z:p.z,got:false});
- else{let x,y,tries=0;do{x=180+Math.random()*(WORLD.w-360);y=180+Math.random()*(WORLD.h-360);tries++}
-  while(tries<30&&platforms.some(q=>x>q.x-20&&x<q.x+q.w+20&&y>q.y-20&&y<q.y+q.h+20));
-  a.push({x,y,z:0,got:false})}}return a}
+function scatter(n){const a=[];const far=(x,y)=>Math.hypot(x-900,y-980)>300&&Math.hypot(x-500,y-1000)>220;
+ for(let i=0;i<n;i++){let placed=null;
+  for(let tries=0;tries<40&&!placed;tries++){
+   const p=Math.random()<.45?platforms[Math.floor(Math.random()*platforms.length)]:null;
+   if(p){const x=p.x+30+Math.random()*(p.w-60),y=p.y+30+Math.random()*(p.h-60);if(far(x,y))placed={x,y,z:p.z,got:false}}
+   else{const x=180+Math.random()*(WORLD.w-360),y=180+Math.random()*(WORLD.h-360);
+    if(far(x,y)&&!platforms.some(q=>x>q.x-20&&x<q.x+q.w+20&&y>q.y-20&&y<q.y+q.h+20))placed={x,y,z:0,got:false}}}
+  if(placed)a.push(placed)}return a}
 function buildWorld(){
  crystals=scatter(26);
  chests=[{x:640,y:500,z:70,open:false},{x:1450,y:960,z:130,open:false},{x:2200,y:390,z:150,open:false}];
- signs=[{x:800,y:900,t:'Ilha do Equilíbrio: a Curvinha e a Má Posturinha bagunçaram os cristais! ATACAR gira a coluna do Theo. Cristais em sequência = combo.'},{x:1100,y:760,t:'O Nózinho da Rigidez adora travar o caminho... Plataformas altas guardam cristais raros: pula e usa o DASH!'},{x:1900,y:640,t:'Enigma das runas: toque os 4 cristais na ordem que eles acenderem e reacenda a energia do Reino.'},{x:2280,y:1150,t:'Aqui fica a COLUNA DE OURO, torta em S pela escoliose! Complete as quests da Teca para endireitar cada trecho — e volte aqui para salvá-la. Cuidado: o Senhor Repouso dorme por perto!'}];
+ signs=[{x:800,y:900,t:'Ilha do Equilíbrio: a Curvinha e a Má Posturinha bagunçaram os cristais! ATACAR gira a coluna do Theo. Cristais em sequência = combo.'},{x:1100,y:760,t:'O Nózinho da Rigidez adora travar o caminho... Plataformas altas guardam cristais raros: pula e usa o DASH!'},{x:1900,y:640,t:'Enigma das runas: toque os 4 cristais na ordem que eles acenderem e reacenda a energia do Reino.'},{x:1560,y:1060,t:'Aqui perto fica a COLUNA DE OURO, torta em S pela escoliose! Complete as quests da Teca para endireitar cada trecho — e volte aqui para salvá-la. Cuidado: o Senhor Repouso dorme no leste da ilha!'}];
  runes=[{x:1980,y:540,c:'#5ff2ff'},{x:2200,y:540,c:'#F4C75E'},{x:1980,y:730,c:'#ff4d8d'},{x:2200,y:730,c:'#7BCB91'}].map(r=>({...r,z:0,lit:0}));
 }
 buildWorld();
 // ---------- monstros ----------
-const MTYPES={slime:{hp:2,sp:82,xp:8,coins:4,w:104,name:'Curvinha'},goblin:{hp:4,sp:112,xp:14,coins:8,w:104,name:'Má Posturinha'},bat:{hp:2,sp:158,xp:12,coins:6,w:112,name:'Nózinho da Rigidez'},wolf:{hp:6,sp:128,xp:26,coins:15,w:138,name:'Senhor Repouso'}};
+const MTYPES={slime:{hp:2,sp:82,xp:8,coins:4,w:104,name:'Curvinha'},goblin:{hp:4,sp:112,xp:14,coins:8,w:104,name:'Má Posturinha'},bat:{hp:2,sp:158,xp:12,coins:6,w:112,name:'Nózinho da Rigidez'},wolf:{hp:10,sp:122,xp:26,coins:15,w:138,name:'Senhor Repouso'}};
 let monsters=[];
-function spawnMonsters(){const spots=[[760,760,'slime'],[980,560,'goblin'],[1250,820,'slime'],[1500,620,'bat'],[1720,980,'goblin'],[900,1150,'bat'],[560,1180,'slime'],[2050,900,'wolf'],[2250,760,'goblin'],[1450,1250,'slime'],[1850,420,'bat'],[1150,350,'goblin'],[2350,1250,'wolf'],[700,300,'bat']];
+function spawnMonsters(){const spots=[[760,760,'slime'],[980,560,'goblin'],[1250,820,'slime'],[1500,620,'bat'],[1720,980,'goblin'],[1150,1320,'bat'],[560,1180,'slime'],[2050,900,'wolf'],[2250,760,'goblin'],[1450,1250,'slime'],[1850,420,'bat'],[1150,350,'goblin'],[2350,1250,'goblin'],[700,300,'bat']];
  monsters=spots.map((a,i)=>{const t=MTYPES[a[2]];return{type:a[2],x:a[0],y:a[1],sx:a[0],sy:a[1],z:a[2]==='bat'?70:0,hp:t.hp,maxhp:t.hp,dir:-1,ph:Math.random()*9,wt:0,tx:a[0],ty:a[1],kx:0,ky:0,flash:0,dead:0,lastSwing:0,touchCd:0,stun:0}})}
 spawnMonsters();
 // ---------- player ----------
@@ -520,22 +554,23 @@ const QUESTS=[
  {key:'kills',icon:'⚔️',title:'Espanta-monstrinhos',desc:'Espante 3 monstrinhos com a coluna do Theo',goal:3,rew:'+40 moedas',reward(){S.coins+=40}},
  {key:'chests',icon:'🎁',title:'Tesouro da ilha',desc:'Abra 1 baú (aperte Ação pertinho dele)',goal:1,life:1,rew:'+25 XP · ⚔️ drop de força',reward(){spawnDrop(NPC.x+60,NPC.y,0,'str');gainXP(25)}},
  {key:'drops',icon:'🧲',title:'Caçador de atributos',desc:'Colete 3 drops de monstrinhos ou baús',goal:3,rew:'+50 moedas',reward(){S.coins+=50}},
- {key:'wolf',icon:'👑',title:'O Senhor Repouso',desc:'Espante o Senhor Repouso perto do portal',goal:1,rew:'+80 moedas · +40 XP',reward(){S.coins+=80;gainXP(40)}},
+ {key:'wolf',icon:'👑',title:'O Senhor Repouso',desc:'Espante o Senhor Repouso, que dorme no leste da ilha',goal:1,rew:'+80 moedas · +40 XP',reward(){S.coins+=80;gainXP(40)}},
  {key:'enigma',icon:'🧩',title:'Segredo das runas',desc:'Resolva o enigma das 4 runas',goal:1,life:1,rew:'+60 XP · +30 moedas',reward(){S.coins+=30;gainXP(60)}},
  {key:'crystals',icon:'🏆',title:'Guardião da Ilha',desc:'Colete mais 15 cristais e reacenda o cristal',goal:15,rew:'+100 moedas · +80 XP · 🏅 medalha',reward(){S.coins+=100;gainXP(80);medal('guardian','Guardião da Ilha do Equilíbrio')}}];
-function questRaw(q){if(q.key==='chests')return S.chestsOpened||0;if(q.key==='enigma')return S.medals.includes('enigma')?1:0;return S.qc[q.key]||0}
-function questCur(){const q=QUESTS[S.quest];if(!q)return 0;return Math.min(q.goal,Math.max(0,questRaw(q)-(q.life?0:(S.questBase||0))))}
+function questRaw(q){if(q.key==='chests')return S.chestsOpened||0;if(q.key==='enigma')return S.qc.enigma||0;return S.qc[q.key]||0}
+function questCur(){const q=QUESTS[S.quest];if(!q)return 0;if(q.key==='chests'&&(S.chestsOpened||0)>=3)return q.goal;if(q.key==='enigma'&&S.medals.includes('enigma')&&!(S.qc.enigma>0))return q.goal;return Math.min(q.goal,Math.max(0,questRaw(q)-(S.questBase||0)))}
 function questReady(){const q=QUESTS[S.quest];return !!q&&questCur()>=q.goal}
 let questNotified=false;
+if(!S.v15fix){S.v15fix=1;const q0=QUESTS[S.quest];if(q0&&q0.key==='chests'&&(S.chestsOpened||0)<3)S.questBase=S.chestsOpened||0;save()}
 function questCheck(){if(questReady()&&!questNotified){questNotified=true;sfx('fanfare');const q=QUESTS[S.quest];toast('📜 Quest completa: '+q.title+'! Volte à Teca 🐢 e aperte Ação');hud()}}
 function talkQuest(){
  const q=QUESTS[S.quest];
- if(!q){toast(S.goldSaved?'🐢 Teca: "Você salvou a Coluna de Ouro, Theo! Nessa caminhada, ninguém está sozinho 💙"':'🐢 Teca: "Falta o passo final: vá à Coluna de Ouro perto do portal e aperte Ação! 🦴✨"');sfx('good');return}
+ if(!q){toast(S.goldSaved?'🐢 Teca: "Você salvou a Coluna de Ouro, Theo! Nessa caminhada, ninguém está sozinho 💙"':'🐢 Teca: "Falta o passo final: vá à Coluna de Ouro no leste da ilha e aperte Ação! 🦴✨"');sfx('good');return}
  if(questReady()){
   q.reward();S.quest++;const nx=QUESTS[S.quest];
-  S.questBase=nx&&!nx.life?(S.qc[nx.key]||0):0;questNotified=false;save();sfx('fanfare');
+  S.questBase=nx?questRaw(nx):0;questNotified=false;save();sfx('fanfare');
   burst(NPC.x,NPC.y,70,'#F4C75E',36);floater(NPC.x,NPC.y-120,'📜 '+q.rew,'#ffe29a');
-  toast(nx?'🦴✨ Um trecho da Coluna de Ouro endireitou — agora '+spinePct()+'% reta! Nova quest: '+nx.icon+' '+nx.title:'🦴✨ A Coluna de Ouro está quase reta ('+spinePct()+'%)! Vá até ela, perto do portal, e aperte Ação para salvá-la 🏆');
+  toast(nx?'🦴✨ Um trecho da Coluna de Ouro endireitou — agora '+spinePct()+'% reta! Nova quest: '+nx.icon+' '+nx.title:'🦴✨ A Coluna de Ouro está quase reta ('+spinePct()+'%)! Vá até ela, no leste da ilha, e aperte Ação para salvá-la 🏆');
  }else{sfx('ui');toast('🐢 Teca: "'+q.icon+' '+q.title+': '+q.desc+' ('+questCur()+'/'+q.goal+') · recompensa '+q.rew+'"')}
  hud();renderMissions()}
 function renderQuests(){
@@ -589,7 +624,7 @@ function hud(){
   else{oc.classList.remove('low');const q=QUESTS[S.quest];
    if(S.goldSaved)oe.textContent='🏆 Coluna de Ouro salva! Explore e bata recordes';
    else if(q)oe.textContent=questReady()?('🎁 Quest pronta! Volte à Teca 🐢 · '+q.title):('📜 '+q.title+' · '+questCur()+'/'+q.goal);
-   else oe.textContent='👑 Vá à Coluna de Ouro perto do portal e aperte Ação! 🦴✨'}}catch(e){}
+   else oe.textContent='👑 Vá à Coluna de Ouro no leste da ilha e aperte Ação! 🦴✨'}}catch(e){}
  const heartsEl=document.getElementById('hearts');heartsEl.innerHTML='<span class="full">'+'♥'.repeat(Math.max(0,P.hp))+'</span><span class="empty">'+'♡'.repeat(Math.max(0,(S.maxhp||5)-P.hp))+'</span>';heartsEl.classList.toggle('low',P.hp<=2);drawSpineMini();
 }
 
@@ -599,7 +634,7 @@ const STORY=[
  ['〰️','Capítulo 2 · O S da escoliose','Um dia, a Curvinha e seus amigos — Má Posturinha, Nózinho da Rigidez e o Senhor Repouso — bagunçaram a ilha... e a Coluna de Ouro entortou em forma de S, como na escoliose. O brilho dela começou a apagar.'],
  ['🧸','Capítulo 3 · Theo entra em ação','O Espaço Realinhar chamou o Theo, o ursinho de crochê mascote dos pacientes. A Teca, a tartaruga da vila, guarda os desafios: cada quest completa endireita um trecho da Coluna de Ouro.'],
  ['🗺️','Capítulo 4 · A grande aventura','Colete cristais, espante monstrinhos com a coluna branca e azul, abra baús, pegue drops de atributos e resolva o enigma das runas. Acompanhe no HUD: a Coluna de Ouro vai ficando reta, desafio após desafio.'],
- ['💙','Capítulo 5 · Salve a Coluna de Ouro','Complete os 7 desafios, volte à Coluna de Ouro perto do portal e toque nela para salvá-la. Nessa caminhada, ninguém está sozinho. Pronto, Theo?']
+ ['💙','Capítulo 5 · Salve a Coluna de Ouro','Complete os 7 desafios, volte à Coluna de Ouro no leste da ilha e toque nela para salvá-la. Nessa caminhada, ninguém está sozinho. Pronto, Theo?']
 ];
 let storyIdx=0,storyReturn='game';
 function renderStory(){const p=STORY[storyIdx];
@@ -694,7 +729,7 @@ function show(id){clearToasts();keys={};joy={x:0,y:0,on:false};const st=document
  document.getElementById('controls').classList.toggle('on',inGame);
  document.getElementById('topbtns').classList.toggle('on',inGame);
  document.getElementById('buffs').classList.toggle('on',inGame);renderBuffs(true);
- playing=inGame; if(inGame)P.invuln=Math.max(P.invuln,1.2); if(id==='missions')renderMissions(); if(id==='ach')renderAch(); if(id==='char'||id==='pause')renderChar(); hud()}
+ playing=inGame; if(!inGame){const bb=document.getElementById('bossBar');if(bb)bb.classList.remove('on')} if(inGame)P.invuln=Math.max(P.invuln,1.2); if(id==='missions')renderMissions(); if(id==='ach')renderAch(); if(id==='char'||id==='pause')renderChar(); hud()}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show('menu'));
 document.getElementById('btnPlay').onclick=startGame;
 document.getElementById('btnWorlds').onclick=()=>show('worlds');
@@ -743,7 +778,12 @@ function bind(id,fn){const el=document.getElementById(id);el.addEventListener('p
 bind('btnJump',jump);bind('btnDash',dash);bind('btnAct',act);bind('btnAtk',attack);
 function jump(){if(playing&&P.z<=P.ground+1){sfx('jump');P.vz=520;burst(P.x,P.y,P.z,'#5ff2ff',8)}}
 function dash(){if(playing&&P.dashCd<=0){sfx('dash');P.dash=.22;P.dashCd=1.1;mission('move')}}
-function attack(){if(!playing||P.atkCd>0)return;sfx('attack');P.atkT=.30;P.atkCd=.38;P.swing++}
+function attack(){if(!playing||P.atkCd>0)return;sfx('attack');P.atkT=.30;P.atkCd=.38;P.swing++;
+ // mira assistida: gira pro monstrinho mais perto e dá um passinho na direção dele
+ let best=null,bd=210;for(const m of monsters){if(m.dead>0)continue;const d=Math.hypot(m.x-P.x,m.y-P.y);
+  if(d<bd&&Math.abs(P.z-m.z)<115){bd=d;best=m}}
+ if(best){P.dir=best.x>=P.x?1:-1;if(bd>78){const a=Math.atan2(best.y-P.y,best.x-P.x);
+  P.x+=Math.cos(a)*Math.min(46,bd-64);P.y+=Math.sin(a)*Math.min(46,bd-64)*.82}}}
 function hurtPlayer(m){if(!playing||P.invuln>0||P.dash>0)return;
  if(buffs.shield>0){buffs.shield=0;sfx('shield');P.invuln=2.2;const a2=Math.atan2(P.y-m.y,P.x-m.x);m.kx=-Math.cos(a2)*680;m.ky=-Math.sin(a2)*500;m.stun=2.4;m.touchCd=3.5;burst(P.x,P.y,P.z+60,'#54a0ff',26);floater(P.x,P.y-110,'🛡️ Escudo bloqueou!','#8fc2ff');toast('🛡️ O escudo te protegeu!');renderBuffs(true);hud();return}
  sfx('hurt');P.hp--;P.invuln=3.5;combo=0;comboT=0;
@@ -758,8 +798,15 @@ function groundAt(x,y){
  if(x>moving.x&&x<moving.x+moving.w&&y>moving.y&&y<moving.y+moving.h)g=Math.max(g,moving.z);
  return g;
 }
+const PORTAL={x:2280,y:1135};
 function act(){
  if(!playing)return;
+ if(Math.hypot(P.x-PORTAL.x,P.y-PORTAL.y)<140){
+  burst(PORTAL.x,PORTAL.y,90,'#b46bff',36);
+  if(S.goldSaved){sfx('fanfare');P.x=900;P.y=980;P.z=0;P.vz=0;P.invuln=2.5;cam.x=P.x-VW/2;cam.y=P.y-VH/2;
+   toast('🌀 O portal te trouxe de volta ao início da ilha 💙')}
+  else{sfx('ui');toast('🌀 Portal do Reino: ele só abre quando a Coluna de Ouro estiver reta ('+spinePct()+'% agora). Complete as quests da Teca 🐢')}
+  hud();return}
  if(Math.hypot(P.x-GOLD.x,P.y-GOLD.y)<165){saveGoldenSpine();return}
  if(Math.hypot(P.x-NPC.x,P.y-NPC.y)<115){talkQuest();return}
  for(const c of chests)if(!c.open&&Math.hypot(P.x-c.x,P.y-c.y)<95&&Math.abs(P.z-c.z)<60){
@@ -774,7 +821,7 @@ function startEnigma(){enigma={state:'show',seq:[],step:0,round:1,showT:0};
  for(let i=0;i<3;i++)enigma.seq.push(Math.floor(Math.random()*4));
  toast('🧩 Observe a sequência das runas...')}
 function enigmaNext(){enigma.round++;
- if(enigma.round>3){enigma.state='idle';medal('enigma','Enigma das runas resolvido');mission('enigmaM');gainXP(60);S.coins+=30;save();hud();toast('🧩 ENIGMA RESOLVIDO! +60 XP +30 moedas');burst(2090,635,60,'#F4C75E',40);return}
+ if(enigma.round>3){enigma.state='idle';S.qc.enigma=(S.qc.enigma||0)+1;save();medal('enigma','Enigma das runas resolvido');mission('enigmaM');gainXP(60);S.coins+=30;save();hud();toast('🧩 ENIGMA RESOLVIDO! +60 XP +30 moedas');burst(2090,635,60,'#F4C75E',40);return}
  enigma.seq.push(Math.floor(Math.random()*4));enigma.state='show';enigma.showT=0;enigma.step=0;toast('🧩 Rodada '+enigma.round+' — observa!')}
 // ---------- update ----------
 function update(dt){
@@ -848,7 +895,7 @@ function update(dt){
 }
 function updateMonsters(dt){
  for(const m of monsters){
-  if(m.dead>0){m.dead-=dt;if(m.dead<=0){m.hp=m.maxhp;m.x=m.sx;m.y=m.sy}continue}
+  if(m.dead>0){m.dead-=dt;if(m.type==='wolf'){const bb=document.getElementById('bossBar');if(bb)bb.classList.remove('on')}if(m.dead<=0){m.hp=m.maxhp;m.x=m.sx;m.y=m.sy;m.enraged=0;m.tele=0;m.bossT=2.6}continue}
   const t=MTYPES[m.type];m.ph+=dt*(m.type==='bat'?10:6);m.flash=Math.max(0,m.flash-dt);m.touchCd=Math.max(0,m.touchCd-dt);
   const dx=P.x-m.x,dy=P.y-m.y,dist=Math.hypot(dx,dy);
   let mx=0,my=0;
@@ -856,16 +903,16 @@ function updateMonsters(dt){
   else if(dist<340&&Math.abs(P.z-m.z)<110){mx=dx/(dist||1);my=dy/(dist||1)}
   else{m.wt-=dt;if(m.wt<=0){m.wt=2+Math.random()*2.5;m.tx=m.sx+(Math.random()-.5)*380;m.ty=m.sy+(Math.random()-.5)*300}
    const wx=m.tx-m.x,wy=m.ty-m.y,wd=Math.hypot(wx,wy);if(wd>24){mx=wx/wd*.55;my=wy/wd*.55}}
-  m.x+=(mx*t.sp+m.kx)*dt;m.y+=(my*t.sp*.82+m.ky)*dt;
+  const spMul=(m.type==='wolf'&&m.hp<=5)?1.35:1;
+  m.x+=(mx*t.sp*spMul+m.kx)*dt;m.y+=(my*t.sp*spMul*.82+m.ky)*dt;
   m.kx*=Math.pow(.001,dt);m.ky*=Math.pow(.001,dt);
   m.x=Math.max(110,Math.min(WORLD.w-110,m.x));m.y=Math.max(150,Math.min(WORLD.h-70,m.y));
   if(mx)m.dir=mx>0?1:-1;
   // golpe da coluna: arco na frente do Theo
   if(P.atkT>.05&&m.lastSwing!==P.swing){
-   const hx=P.x+P.dir*78,hy=P.y-6;
-   if(Math.hypot(m.x-hx,m.y-hy)<118&&Math.abs(P.z-m.z)<110){
+   if(Math.hypot(m.x-P.x,m.y-P.y)<158&&Math.abs(P.z-m.z)<115){
     m.lastSwing=P.swing;const dmg=(P.dash>0?2:1)+(S.strong?1:0)+(buffs.str>0?1:0);m.hp-=dmg;sfx('hit');m.flash=.18;
-    m.kx=P.dir*560;m.ky=(m.y-P.y)*4;
+    const kd=m.x>=P.x?1:-1;m.kx=kd*560;m.ky=(m.y-P.y)*4;
     burst(m.x,m.y,m.z+55,'#5ff2ff',16);floater(m.x,m.y-95,'⚔ -'+dmg,'#ffffff');
     if(m.hp<=0){sfx('defeat');m.dead=12;S.kills++;S.qc.kills++;if(m.type==='wolf')S.qc.wolf++;S.coins+=t.coins;save();rollDrop(m);gainXP(t.xp);
      floater(m.x,m.y-120,'+'+t.xp+' XP · +'+t.coins+' moedas','#F4C75E');
@@ -876,6 +923,20 @@ function updateMonsters(dt){
      toast(S.kills===1?'📖 Capítulo: o primeiro monstrinho foi espantado! A ilha já respira melhor 💙':S.kills===5?'📖 Capítulo: 5 monstrinhos espantados! O Cristal do Equilíbrio está voltando a brilhar ✨':'⚔ '+t.name+' espantado! 💙 ('+S.kills+')');hud()}
    }}
   if(dist<52&&Math.abs(P.z-m.z)<80&&m.touchCd<=0&&!(m.stun>0)){m.touchCd=3.5;hurtPlayer(m)}
+  // BOSS Senhor Repouso: bocejo sonolento em área (pula ou usa dash pra escapar) + fúria com meia vida
+  if(m.type==='wolf'&&playing){
+   if(m.hp<=5&&!m.enraged){m.enraged=1;sfx('bad');floater(m.x,m.y-150,'💢 O Senhor Repouso acordou bravo!','#ff9d5c');toast('💢 Senhor Repouso com meia vida: ele ficou mais rápido!')}
+   m.bossT=(m.bossT===undefined?2.6:m.bossT)-dt;
+   if(m.tele>0){m.tele-=dt;
+    if(m.tele<=0){sfx('hurt');burst(m.x,m.y,30,'#b46bff',42);floater(m.x,m.y-140,'🥱 BOCEJO!','#e6ccff');
+     if(Math.hypot(P.x-m.x,P.y-m.y)<195&&P.z<42&&P.dash<=0)hurtPlayer(m);
+     else if(Math.hypot(P.x-m.x,P.y-m.y)<300)floater(P.x,P.y-120,'💨 Escapou do bocejo!','#7BCB91');
+     m.bossT=m.hp<=5?2.9:3.8}}
+   else if(m.bossT<=0&&dist<430&&m.stun<=0){m.tele=.85;sfx('ui');floater(m.x,m.y-140,'🥱 Ele vai bocejar... PULA!','#ffe29a')}
+   const bb=document.getElementById('bossBar');
+   if(bb){const showBoss=dist<560||m.hp<m.maxhp;bb.classList.toggle('on',showBoss);
+    if(showBoss)document.getElementById('bossFill').style.width=Math.max(0,m.hp/m.maxhp*100)+'%'}
+  }
  }
 }
 // ---------- draw ----------
@@ -1163,6 +1224,9 @@ function drawMonster(m,t){
  if(m.flash>0)ctx.filter='brightness(2.2) saturate(.5)';
  drawCuteMonster(m,t);
  ctx.restore();
+ if(m.type==='wolf'&&m.tele>0){ctx.save();const pr=195*(1-m.tele/.85);ctx.strokeStyle='rgba(180,107,255,.9)';ctx.lineWidth=5;
+  ctx.beginPath();ctx.ellipse(x,y+6,195,62,0,0,7);ctx.stroke();ctx.fillStyle='rgba(180,107,255,.20)';
+  ctx.beginPath();ctx.ellipse(x,y+6,pr,pr*.32,0,0,7);ctx.fill();ctx.restore()}
  if(m.type==='wolf'){ctx.save();ctx.font='900 17px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';const ny=y-m.z*.55-bob-w*.98;ctx.strokeText('👑 Senhor Repouso',x,ny);ctx.fillStyle='#ffe29a';ctx.fillText('👑 Senhor Repouso',x,ny);ctx.restore()}
  else if(playing&&Math.hypot(P.x-m.x,P.y-m.y)<340&&m.stun<=0){ctx.save();ctx.font='900 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#ff9d5c';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=4;ctx.fillText('!',x,y-m.z*.55-bob-w*.95+Math.sin(t*8)*3);ctx.restore()}
  if(m.hp<m.maxhp){const bw=64;ctx.fillStyle='rgba(0,0,0,.5)';roundRect(x-bw/2,y-m.z*.55-bob-w*.92,bw,9,5);ctx.fill();
@@ -1209,6 +1273,7 @@ function draw(t){
  drawPlatform(moving,true);
  // portal
  const[px,py]=iso(2280,1135);
+ ctx.save();ctx.strokeStyle='rgba(180,107,255,'+(.55+.35*Math.sin(t*4))+')';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(px,py+6,86+Math.sin(t*4)*6,26,0,0,7);ctx.stroke();ctx.font='900 17px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText('🌀 Portal',px,py-196);ctx.fillStyle='#e6ccff';ctx.fillText('🌀 Portal',px,py-196);ctx.restore();
  ctx.save();ctx.shadowColor='#b46bff';ctx.shadowBlur=34+Math.sin(t*4)*8;
  if(!drawAsset('portal',px,py,165,1,true)){ctx.translate(px,py-70);ctx.strokeStyle='#c99aff';ctx.lineWidth=10;ctx.beginPath();ctx.ellipse(0,0,52,78,0,0,7);ctx.stroke()}
  ctx.restore();
@@ -1249,20 +1314,22 @@ function draw(t){
  for(const f of floaters){const[x,y]=iso(f.x,f.y);ctx.globalAlpha=Math.max(0,f.life);ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(f.t,x,y);ctx.fillStyle=f.c;ctx.fillText(f.t,x,y)}
  ctx.globalAlpha=1;
  ctx.restore();
- const arrowTarget=questReady()?NPC:((S.quest||0)>=7&&!S.goldSaved?GOLD:null);
+ let arrowTarget=questReady()?NPC:((S.quest||0)>=7&&!S.goldSaved?GOLD:null);
+ if(!arrowTarget&&playing){const q=QUESTS[S.quest];
+  if(q){const near=(arr)=>arr.filter(Boolean).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+   if(q.key==='crystals')arrowTarget=near(crystals.filter(c=>!c.got));
+   else if(q.key==='kills'||q.key==='drops')arrowTarget=near(monsters.filter(m=>m.dead<=0));
+   else if(q.key==='chests')arrowTarget=near(chests.filter(c=>!c.open));
+   else if(q.key==='wolf')arrowTarget=monsters.find(m=>m.type==='wolf'&&m.dead<=0);
+   else if(q.key==='enigma')arrowTarget={x:2090,y:635}}}
  if(playing&&arrowTarget){const sx=(arrowTarget.x-cam.x)*Z,sy=(arrowTarget.y-cam.y)*Z;
   if(sx<-40||sx>W+40||sy<-40||sy>H+40){const ang=Math.atan2(sy-H/2,sx-W/2);
    const ex=Math.max(46,Math.min(W-46,W/2+Math.cos(ang)*(W/2-52))),ey=Math.max(120,Math.min(H-120,H/2+Math.sin(ang)*(H/2-90)));
    ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);ctx.fillStyle='#F4C75E';ctx.shadowColor='#F4C75E';ctx.shadowBlur=16;
    ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,0);ctx.lineTo(-12,13);ctx.closePath();ctx.fill();ctx.restore();
-   ctx.save();ctx.font='24px system-ui';ctx.textAlign='center';ctx.fillText(arrowTarget===GOLD?'🦴':'🐢',ex,ey-24);ctx.restore()}}
+   ctx.save();ctx.font='24px system-ui';ctx.textAlign='center';ctx.fillText(arrowTarget===GOLD?'🦴':arrowTarget===NPC?'🐢':(QUESTS[S.quest]?QUESTS[S.quest].icon:'🎯'),ex,ey-24);ctx.restore()}}
  const db=document.getElementById('btnDash');if(db)db.style.opacity=P.dashCd>0?.45:1;
- // combo timer ring text
- if(combo>1&&playing){ctx.font='italic 900 30px system-ui';ctx.fillStyle='#F4C75E';ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=5;
-   const txt='COMBO '+combo+'  x'+Math.min(4,1+Math.floor(combo/3));
-   const cy=H>W?228:86;ctx.strokeText(txt,W/2,cy);ctx.fillText(txt,W/2,cy);
-   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(W/2-90,cy+10,180,7);
-   ctx.fillStyle='#ff4d8d';ctx.fillRect(W/2-90,cy+10,180*Math.max(0,comboT/3.2),7)}
+ // combo aparece só no chip do HUD (sem duplicar no canvas)
 }
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;try{update(dt);draw(now/1000)}catch(e){}requestAnimationFrame(loop)}
 hud();setMuted(!!S.muted);requestAnimationFrame(loop);
