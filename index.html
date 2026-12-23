@@ -903,6 +903,11 @@ function renderQuests(){
   if(i!==S.quest)return `<div class="qrow ${i<S.quest?'done':'locked'}"><span class="qic">${i<S.quest?'✔':q.icon}</span><b>${i+1}. ${q.title}</b><span class="prog">${cur}/${q.goal}</span><span class="qtag">${i<S.quest?'entregue':'🔒'}</span></div>`;
   const tag=questReady()?'🎁 pronta — volte à Dra. Ana 👩‍⚕️':'em andamento · entregue à Dra. Ana 👩‍⚕️';
   return `<div class="mission ${questReady()?'ready':''} qcurrent"><div class="ic">${q.icon}</div><div style="flex:1;min-width:0"><b>${i+1}. ${q.title} <span class="prog">${cur}/${q.goal}</span></b><span>${q.desc} · <span class="rew">${q.rew}</span> · ${tag}</span><div class="bar"><i style="width:${Math.min(100,cur/q.goal*100)}%"></i></div></div></div>`}).join('')}
+// v35 locomoção natural por espécie: cada corpo se move do seu jeito
+// coelho=pulinhos com pausa, coruja=voo curto bater/planar, macaco=saltos,
+// Curvinha=ondulação, Posturinha=arrastar curvada, Nózinho=rolar/tremelicar,
+// Sonolência=flutuar sonolenta, Senhor Repouso=lento e pesado, Theo=gingado de urso, Ana=andar humano
+function gaitPulse(ph,a,b){const f=((ph%1)+1)%1;if(f<a||f>b)return 0;return Math.sin((f-a)/(b-a)*Math.PI)}
 function updateVillagers(dt){for(const v of VILLAGERS){
  v.talkT=Math.max(0,v.talkT-dt);v.celebrateT=Math.max(0,v.celebrateT-dt);v.spinT=Math.max(0,v.spinT-dt);v.turnT=Math.max(0,v.turnT-dt);
  const near=Math.hypot(P.x-v.x,P.y-v.y)<190;
@@ -910,14 +915,23 @@ function updateVillagers(dt){for(const v of VILLAGERS){
  else if(v.celebrateT>0||v.spinT>0){v.moving=0}
  else{v.stateT-=dt;
   if(v.stateT<=0){v.stateT=2.4+Math.random()*2.6;v.moving=v.moving?0:1}
-  if(v.moving){v.x+=v.dir*38*dt;v.y=v.hy+Math.sin(v.x*.018+v.hx)*16;
+  if(v.moving){ // coelho só avança no ar do pulinho e pausa agachado; coruja bate asa e plana
+   const air=v.kind==='rabbit'?gaitPulse(v.gaitT||0,.12,.72):.72+.38*Math.max(0,Math.sin((v.gaitT||0)*6.28));
+   v.x+=v.dir*(v.kind==='rabbit'?96*air+4:52*air)*dt;v.y=v.hy+Math.sin(v.x*.018+v.hx)*(v.kind==='owl'?26:10);
    if(v.x>v.hx+85||v.x<v.hx-85){v.dir*=-1;v.turnT=.55;v.x=Math.max(v.hx-85,Math.min(v.hx+85,v.x))}}}
  v.spinCd-=dt;if(v.spinCd<=0&&v.celebrateT<=0){v.spinT=.85;v.spinCd=9+Math.random()*7}
  v.celebCd-=dt;if(v.celebCd<=0){v.celebrateT=1.9;v.celebCd=14+Math.random()*9;if(Math.hypot(P.x-v.x,P.y-v.y)<430)sfx('anaCelebrate')}
- v.animT+=dt*(v.moving?6:3.2)}}
-function drawVillager(v,t){const[x,y]=iso(v.x,v.y),bob=v.moving?Math.abs(Math.sin(v.animT))*3:Math.sin(t*2.4+v.hx)*2;
+ v.gaitT=(v.gaitT||0)+dt*(v.kind==='rabbit'?(v.moving?1.55:.5):(v.moving?.85:.45));v.animT+=dt*(v.moving?(v.kind==='rabbit'?7.5:5.2):2.6)}}
+function drawVillager(v,t){const[x,y]=iso(v.x,v.y);const gt=v.gaitT||0;let bob=0,sx=1,sy=1,rot=0,shK=1;
+ if(v.kind==='rabbit'){const air=gaitPulse(gt,.12,.72); // pulinho: agacha, estica no ar, achata ao pousar; orelhas atrasam no balanço
+  bob=v.moving?air*26:(v.celebrateT>0?Math.abs(Math.sin(t*7))*30:Math.max(0,Math.sin(t*2.1+v.hx))*3);
+  const crouch=v.moving&&air<.15?.88:1;sy=crouch+air*.10;sx=2-sy;rot=v.moving?Math.sin(gt*6.28)*.07:Math.sin(t*1.7+v.hx)*.03;shK=1-air*.35}
+ else{const flap=Math.sin(gt*6.28); // coruja: voo curto, sobe batendo asa, plana descendo devagar, cabeça inclina em degraus
+  bob=v.moving?26+flap*9:(v.celebrateT>0?30+Math.abs(Math.sin(t*6))*16:14+Math.sin(t*2+v.hx)*3);
+  rot=v.moving?.10+flap*.05:Math.round(Math.sin(t*.9+v.hx)*2)*.09;sy=1+flap*.03;sx=2-sy;shK=.72}
+ if(v.spinT>0){const pr=1-v.spinT/.85;bob+=Math.sin(pr*Math.PI)*(v.kind==='rabbit'?34:44);rot+=(v.kind==='rabbit'?Math.sin(pr*6.28)*.35:Math.sin(pr*6.28)*.5)}
  ctx.save();ctx.translate(x,y);
- ctx.fillStyle='rgba(4,35,35,.32)';ctx.beginPath();ctx.ellipse(0,6,38,11,0,0,7);ctx.fill();
+ ctx.fillStyle='rgba(4,35,35,'+(.32*shK)+')';ctx.beginPath();ctx.ellipse(0,6,38*shK,11*shK,0,0,7);ctx.fill();
  ctx.strokeStyle='rgba(95,242,255,.75)';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.ellipse(0,6,48,14,0,0,7);ctx.stroke();ctx.setLineDash([]);
  let row=2,col=Math.floor(t*1.5+v.hx)%4;
  if(v.celebrateT>0){row=3;col=Math.min(7,Math.floor((1-v.celebrateT/1.9)*8))}
@@ -927,9 +941,9 @@ function drawVillager(v,t){const[x,y]=iso(v.x,v.y),bob=v.moving?Math.abs(Math.si
  else if(v.moving){row=0;col=Math.floor(v.animT)%8}
  const img=v.kind==='owl'?LUMI_IMG:BENTO_IMG;
  if(img.complete&&img.naturalWidth){const cw=img.naturalWidth/8,ch=img.naturalHeight/4,sw=140,sh=140;
-  ctx.save();ctx.scale(v.dir,1);ctx.drawImage(img,col*cw,row*ch,cw,ch,-sw/2,-sh+10-bob,sw,sh);ctx.restore()}
+  ctx.save();ctx.translate(0,-bob);ctx.rotate(rot*v.dir);ctx.scale(v.dir*sx,sy);ctx.drawImage(img,col*cw,row*ch,cw,ch,-sw/2,-sh+10,sw,sh);ctx.restore()}
  ctx.restore();ctx.save();ctx.textAlign='center';ctx.font='900 15px system-ui';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';
- ctx.strokeText(v.name,x,y-138+bob);ctx.fillStyle='#fff';ctx.fillText(v.name,x,y-138+bob);ctx.restore()}
+ ctx.strokeText(v.name,x,y-140-bob);ctx.fillStyle='#fff';ctx.fillText(v.name,x,y-140-bob);ctx.restore()}
 
 function updateNPC(dt){ // Dra. Ana viva: patrulha, vira, gira, fala, entrega, pega cristal
  NPC.talkT=Math.max(0,NPC.talkT-dt);NPC.deliverT=Math.max(0,NPC.deliverT-dt);NPC.pickT=Math.max(0,NPC.pickT-dt);
@@ -940,12 +954,12 @@ function updateNPC(dt){ // Dra. Ana viva: patrulha, vira, gira, fala, entrega, p
  else{NPC.stateT-=dt;
   if(NPC.stateT<=0){NPC.stateT=2.6+Math.random()*2.4;NPC.moving=NPC.moving?0:1;
    if(!NPC.moving&&Math.random()<.45){NPC.pickCd-=3;if(NPC.pickCd<=0){NPC.pickT=1.9;if(Math.hypot(P.x-NPC.x,P.y-NPC.y)<460)sfx('anaCelebrate');NPC.pickCd=11+Math.random()*7}}}
-  if(NPC.moving){NPC.x+=NPC.dir*42*dt;NPC.y=NPC.hy+Math.sin(NPC.x*.02)*14;
+  if(NPC.moving){NPC.x+=NPC.dir*(40+7*Math.sin(NPC.animT*2))*dt;NPC.y=NPC.hy+Math.sin(NPC.x*.02)*8; // passo humano: ritmo leve, sem deslizar
    if(NPC.x>NPC.hx+95||NPC.x<NPC.hx-95){NPC.dir*=-1;NPC.turnT=.55;NPC.x=Math.max(NPC.hx-95,Math.min(NPC.hx+95,NPC.x))}}}
- NPC.spinCd-=dt;if(NPC.spinCd<=0&&NPC.deliverT<=0){NPC.spinT=.85;NPC.spinCd=questReady()?4.5:9+Math.random()*6}
+ NPC.spinCd-=dt;if(NPC.spinCd<=0&&NPC.deliverT<=0){NPC.turnT=.7;NPC.talkT=Math.max(NPC.talkT,.9);NPC.spinCd=questReady()?5:10+Math.random()*6} // humana: vira e acena, não gira
  NPC.animT+=dt*(NPC.moving?6:3.2)}
 function drawNPC(t){
- const[x,y]=iso(NPC.x,NPC.y),bob=NPC.moving?Math.abs(Math.sin(NPC.animT))*3:Math.sin(t*2.2)*2;
+ const[x,y]=iso(NPC.x,NPC.y),bob=NPC.moving?Math.abs(Math.sin(NPC.animT*2))*2.2:Math.sin(t*1.9)*1.4;const sway=NPC.moving?Math.sin(NPC.animT*2)*.018:Math.sin(t*1.9)*.008;const hair=1+Math.sin(NPC.animT*2-1.1)*.012; // balanço de quadril + cachinhos atrasando
  ctx.save();ctx.translate(x,y);
  ctx.fillStyle='rgba(4,35,35,.34)';ctx.beginPath();ctx.ellipse(0,6,44,12,0,0,7);ctx.fill();
  ctx.strokeStyle='rgba(54,190,208,.9)';ctx.lineWidth=3.5;ctx.setLineDash([9,7]);ctx.beginPath();ctx.ellipse(0,6,54,16,0,0,7);ctx.stroke();ctx.setLineDash([]);
@@ -959,7 +973,7 @@ function drawNPC(t){
  else if(NPC.moving){row=0;col=Math.floor(NPC.animT)%8}
  else{row=2;col=Math.floor(t*1.4)%4}
  if(ANA_IMG.complete&&ANA_IMG.naturalWidth){const cw=ANA_IMG.naturalWidth/8,ch=ANA_IMG.naturalHeight/4,sw=152,sh=152;
-  ctx.save();ctx.scale(NPC.dir,1);ctx.drawImage(ANA_IMG,col*cw,row*ch,cw,ch,-sw/2,-sh+10-bob,sw,sh);ctx.restore()}
+  ctx.save();ctx.translate(0,-bob);ctx.rotate(sway*NPC.dir);ctx.scale(NPC.dir,hair);ctx.drawImage(ANA_IMG,col*cw,row*ch,cw,ch,-sw/2,-sh+10,sw,sh);ctx.restore()}
  ctx.restore();
  ctx.save();ctx.textAlign='center';ctx.font='900 16px system-ui';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';
  ctx.strokeText('👩‍⚕️ Dra. Ana · quests',x,y-150+bob);ctx.fillStyle='#d8fbff';ctx.fillText('👩‍⚕️ Dra. Ana · quests',x,y-150+bob);
@@ -1265,7 +1279,7 @@ function catchMonkey(){if(monkey.state!=='flee'&&monkey.state!=='hide')return fa
  floater(monkey.x,monkey.y-110,'🐒 Recuperou '+monkey.loot+' moedas +5 de bônus!','#ffe29a');
  toast('🐒 Pegou o macaquinho! Moedas de volta 💙');monkey.state='celebrate';monkey.celebrateT=1.6;monkey.loot=0;monkey.timer=95;hud();return true}
 function updateMonkey(dt){
- monkey.ph+=dt*9;monkey.animT+=dt*8;monkey.spinT=Math.max(0,monkey.spinT-dt);monkey.turnT=Math.max(0,monkey.turnT-dt);monkey.talkT=Math.max(0,monkey.talkT-dt);
+ monkey.ph+=dt*2.6;monkey.animT+=dt*9; // ph = ciclo do salto (arco), animT = quadrosmonkey.spinT=Math.max(0,monkey.spinT-dt);monkey.turnT=Math.max(0,monkey.turnT-dt);monkey.talkT=Math.max(0,monkey.talkT-dt);
  if(monkey.state==='celebrate'){monkey.celebrateT-=dt;if(monkey.celebrateT<=0)monkey.state='idle';return}
  monkey.spinCd-=dt;if(monkey.spinCd<=0&&(monkey.state==='flee'||monkey.state==='hide')){monkey.spinT=.8;monkey.spinCd=6+Math.random()*5}
  if(monkey.state==='idle'){monkey.timer-=dt;
@@ -1273,28 +1287,31 @@ function updateMonkey(dt){
   return}
  const dx=P.x-monkey.x,dy=P.y-monkey.y,dist=Math.hypot(dx,dy);
  if(monkey.state==='approach'){
-  if(dist>52){monkey.x+=dx/dist*305*dt;monkey.y+=dy/dist*305*dt*.85;monkey.dir=dx>0?1:-1}
+  if(dist>52){const air=gaitPulse(monkey.ph,.08,.78);monkey.x+=dx/dist*(120+330*air)*dt;monkey.y+=dy/dist*(120+330*air)*dt*.85;monkey.dir=dx>0?1:-1}
   else{monkey.loot=Math.min(15,S.coins);S.coins-=monkey.loot;save();sfx('monkeySteal');monkey.state='flee';
    floater(P.x,P.y-140,'🐒 O macaquinho roubou '+monkey.loot+' moedas! Siga a seta!','#ffb03a');
    toast('🐒 Ladrãozinho! Recupere suas moedas — siga a seta 🎯');hud()}
  }else if(monkey.state==='flee'||monkey.state==='hide'){
   if(dist<80){catchMonkey();return}
   if(monkey.state==='flee'){const hx=monkey.hideX-monkey.x,hy=monkey.hideY-monkey.y,hd=Math.hypot(hx,hy);
-   if(hd>46){monkey.x+=hx/hd*335*dt;monkey.y+=hy/hd*335*dt*.85;monkey.dir=hx>0?1:-1}
+   if(hd>46){const air=gaitPulse(monkey.ph,.08,.78);monkey.x+=hx/hd*(130+360*air)*dt;monkey.y+=hy/hd*(130+360*air)*dt*.85;monkey.dir=hx>0?1:-1}
    else{monkey.state='hide';monkey.talkT=2.2;floater(monkey.x,monkey.y-105,'🐒 Ele se escondeu aqui com suas moedas!','#ffe29a')}}
  }
 }
 function drawMonkey(t){if(monkey.state==='idle')return;const[x,y]=iso(monkey.x,monkey.y);
- if(x<-170||x>VW+170||y<-210||y>VH+90)return;const bob=(monkey.state==='hide'||monkey.state==='celebrate')?Math.abs(Math.sin(t*5))*4:Math.abs(Math.sin(monkey.ph))*7;
+ if(x<-170||x>VW+170||y<-210||y>VH+90)return;const air=gaitPulse(monkey.ph,.08,.78);
+ const bob=(monkey.state==='hide')?Math.abs(Math.sin(t*5))*5:(monkey.state==='celebrate')?Math.abs(Math.sin(t*7))*26:air*30;
+ const pitch=(monkey.state==='approach'||monkey.state==='flee')?Math.cos(monkey.ph*6.28)*.22+Math.sin(t*9)*.05:Math.sin(t*6)*.06; // inclina no arco + balanço do rabo
+ const msy=(monkey.state==='approach'||monkey.state==='flee')?(air<.12?.86:1+air*.08):1,msx=2-msy;
  ctx.save();ctx.translate(x,y);
- ctx.fillStyle='rgba(0,0,0,.30)';ctx.beginPath();ctx.ellipse(0,7,36,11,0,0,7);ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,'+(.30*(1-air*.4))+')';ctx.beginPath();ctx.ellipse(0,7,36*(1-air*.3),11*(1-air*.3),0,0,7);ctx.fill();
  let row=0,col=Math.floor(monkey.animT)%8;
  if(monkey.state==='celebrate'){row=3;col=Math.min(7,Math.floor((1-monkey.celebrateT/1.6)*8))}
  else if(monkey.spinT>0){row=1;col=Math.min(3,Math.floor((1-monkey.spinT/.8)*4))}
  else if(monkey.state==='hide'){row=Math.floor(t/2.2)%2?3:2;col=Math.floor(t*4)%8}
  else if(monkey.state==='approach'&&Math.hypot(P.x-monkey.x,P.y-monkey.y)<150){row=2;col=Math.floor(t*5)%8}
  if(MONKEY_IMG.complete&&MONKEY_IMG.naturalWidth){const cw=MONKEY_IMG.naturalWidth/8,ch=MONKEY_IMG.naturalHeight/4,sw=136,sh=136;
-  ctx.save();ctx.scale(monkey.dir,1);ctx.drawImage(MONKEY_IMG,col*cw,row*ch,cw,ch,-sw/2,-sh+10-bob,sw,sh);ctx.restore()}
+  ctx.save();ctx.translate(0,-bob);ctx.rotate(pitch*monkey.dir);ctx.scale(monkey.dir*msx,msy);ctx.drawImage(MONKEY_IMG,col*cw,row*ch,cw,ch,-sw/2,-sh+10,sw,sh);ctx.restore()}
  ctx.restore();
  ctx.save();ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';
  ctx.strokeText('🐒 Ladrãozinho',x,y-136-bob);ctx.fillStyle='#ffe29a';ctx.fillText('🐒 Ladrãozinho',x,y-136-bob);ctx.restore()}
@@ -1445,7 +1462,7 @@ function updateMonsters(dt){
  for(const m of monsters){
   if(m.dead>0){m.dead-=dt;if(m.type==='wolf'){const bb=document.getElementById('bossBar');if(bb)bb.classList.remove('on')}if(m.dead<=0){if(Math.hypot(P.x-m.sx,P.y-m.sy)<560){m.dead=4;continue} // só volta longe do Theo
     m.hp=m.maxhp;const nest=NESTS.find(n=>n.type===m.type);if(nest){m.x=nest.x;m.y=nest.y;m.baby=18;floater(nest.x,nest.y-90,'🐣 Nasceu um filhotinho no '+nest.name+'!','#ffe29a')}else{m.x=m.sx;m.y=m.sy;m.baby=0}m.kx=0;m.ky=0;m.stun=0;m.touchCd=2;m.enraged=0;m.tele=0;m.bossT=2.6;m.powerT=0;m.hitT=0;m.hurtT=0;m.powerCd=2.5;m.hunger=15;m.state='rest';m.stateT=6}continue}
-  const t=MTYPES[m.type];m.ph+=dt*(m.type==='bat'?10:6);m.flash=Math.max(0,m.flash-dt);m.touchCd=Math.max(0,m.touchCd-dt);m.powerT=Math.max(0,(m.powerT||0)-dt);m.hitT=Math.max(0,(m.hitT||0)-dt);m.hurtT=Math.max(0,(m.hurtT||0)-dt);m.spinT=Math.max(0,(m.spinT||0)-dt);m.turnT=Math.max(0,(m.turnT||0)-dt);
+  const t=MTYPES[m.type];m.ph+=dt*(m.baby>0?1.9:m.type==='slime'?1.35:m.type==='goblin'?2.2:m.type==='bat'?1.8:m.type==='sonolencia'?.8:.62)*(m.moving?1:.45);m.flash=Math.max(0,m.flash-dt);m.touchCd=Math.max(0,m.touchCd-dt);m.powerT=Math.max(0,(m.powerT||0)-dt);m.hitT=Math.max(0,(m.hitT||0)-dt);m.hurtT=Math.max(0,(m.hurtT||0)-dt);m.spinT=Math.max(0,(m.spinT||0)-dt);m.turnT=Math.max(0,(m.turnT||0)-dt);
   const dx=P.x-m.x,dy=P.y-m.y,dist=Math.hypot(dx,dy);
   let mx=0,my=0;
   // fauna viva: descansar -> procurar -> fome -> atacar (não persegue o tempo todo)
@@ -1479,15 +1496,23 @@ function updateMonsters(dt){
    }
    if(m.guard&&!guarding){const wx=m.sx-m.x,wy=m.sy-m.y,wd=Math.hypot(wx,wy);if(wd>60){mx=wx/wd*.8;my=wy/wd*.8;m.state='seek'}} // volta ao posto de guardião
   }
-  const spMul=(m.type==='wolf'&&m.hp<=5)?1.35:1;
+  // locomoção natural: cada vilão avança no ritmo do corpo dele
+  let gaitF=1;const gp=m.ph;
+  if(m.baby>0)gaitF=.35+.95*gaitPulse(gp,.1,.7); // filhotinho: pulinhos curtos e pausa
+  else if(m.type==='slime')gaitF=.22+1.5*gaitPulse(gp,.15,.8); // Curvinha ondula: estica, puxa o corpo, pausa
+  else if(m.type==='goblin')gaitF=.78+.34*Math.sin(gp*6.28); // Posturinha arrasta os pés curvada
+  else if(m.type==='bat')gaitF=.55+.75*Math.abs(Math.sin(gp*3.14)); // Nózinho rola apertado
+  else if(m.type==='sonolencia')gaitF=.82+.26*Math.sin(gp*3.14); // Sonolência flutua devagar
+  else if(m.type==='wolf')gaitF=(m.state==='attack'?.92:.38+.5*gaitPulse(gp,.2,.85)); // Senhor Repouso: lento, pesado, com pausas
+  const spMul=((m.type==='wolf'&&m.hp<=5)?1.35:1)*gaitF;
   const prevX=m.x,prevY=m.y;
   m.x+=(mx*t.sp*spMul+m.kx)*dt;m.y+=(my*t.sp*spMul*.82+m.ky)*dt;
   if(m.type!=='bat'&&m.x>1480&&m.y>1090){m.x=prevX;m.y=prevY;m.kx=0;m.ky=0} // escadaria/santuário: só o Theo sobe
   m.kx*=Math.pow(.001,dt);m.ky*=Math.pow(.001,dt);
   m.x=Math.max(110,Math.min(WORLD.w-110,m.x));m.y=Math.max(150,Math.min(WORLD.h-70,m.y));
-  if(mx){const nd=mx>0?1:-1;if(nd!==m.dir){m.dir=nd;if(m.type==='slime'||m.type==='goblin'||m.type==='wolf')m.turnT=m.type==='wolf'?.42:.36}}m.moving=(Math.abs(mx)+Math.abs(my)>.05||Math.abs(m.kx)+Math.abs(m.ky)>30)?1:0;m.animT=(m.animT||0)+dt*(m.moving?(m.type==='bat'?6.5:5.5):1.5);if(playing&&dist<320&&m.stun<=0&&m.hurtT<=0){m.powerCd=(m.powerCd||2.5)-dt;if(m.powerCd<=0){m.powerT=.8;m.powerCd=3.4+Math.random()*2.2;sfx(m.type==='slime'?'powSlime':m.type==='goblin'?'powGoblin':m.type==='bat'?'powBat':m.type==='sonolencia'?'powSonolencia':'powWolf',dist);if(m.type==='slime'||m.type==='goblin'||m.type==='wolf')m.spinT=m.type==='wolf'?.72:.62}}
+  if(mx){const nd=mx>0?1:-1;if(nd!==m.dir){m.dir=nd;m.turnT=m.type==='wolf'?.6:m.type==='sonolencia'?.55:m.type==='bat'?.45:.36}}m.moving=(Math.abs(mx)+Math.abs(my)>.05||Math.abs(m.kx)+Math.abs(m.ky)>30)?1:0;m.animT=(m.animT||0)+dt*(m.moving?(m.baby>0?6:m.type==='slime'?4.6:m.type==='goblin'?6.4:m.type==='bat'?5.4:m.type==='sonolencia'?3.4:3.1):1.4);if(playing&&dist<320&&m.stun<=0&&m.hurtT<=0){m.powerCd=(m.powerCd||2.5)-dt;if(m.powerCd<=0){m.powerT=.8;m.powerCd=3.4+Math.random()*2.2;sfx(m.type==='slime'?'powSlime':m.type==='goblin'?'powGoblin':m.type==='bat'?'powBat':m.type==='sonolencia'?'powSonolencia':'powWolf',dist);if(m.type==='slime')m.spinT=.62;else if(m.type==='goblin'||m.type==='wolf')m.turnT=m.type==='wolf'?.6:.4}}
   // Curvinha: giro completo de tempos em tempos enquanto se move (alem do giro no poder)
-  if((m.type==='slime'||m.type==='goblin'||m.type==='wolf')&&playing&&m.moving&&m.stun<=0&&m.hurtT<=0&&m.spinT<=0){m.spinCd=(m.spinCd||3)-dt;if(m.spinCd<=0){if(dist<330){spawnFx(m.type==='slime'?1:(m.type==='goblin'?2:4),m.x,m.y,180,.5);sfx('spin',dist)}m.spinT=m.type==='wolf'?.72:.62;m.spinCd=3.2+Math.random()*2.4}}
+  if(m.type==='slime'&&playing&&m.moving&&m.stun<=0&&m.hurtT<=0&&m.spinT<=0){m.spinCd=(m.spinCd||3)-dt;if(m.spinCd<=0){if(dist<330){spawnFx(1,m.x,m.y,180,.5);sfx('spin',dist)}m.spinT=.62;m.spinCd=3.2+Math.random()*2.4}} // só a Curvinha rola; os outros viram no corpo
   // golpe da coluna: arco na frente do Theo
   if(P.atkT>.05&&m.lastSwing!==P.swing){
    if(Math.hypot(m.x-P.x,m.y-P.y)<(P.powerT>0?218:158)&&Math.abs(P.z-m.z)<115){
@@ -1630,7 +1655,7 @@ function drawSpineWeapon(hx,hy,ang,scale){
  ctx.restore()}
 function drawTheo(x,y,z,dir,scale,alpha,runPhase){
  const s=scale,mv=P.moving||P.dash>0,air=z>P.ground+6,now=performance.now();
- const bob=mv&&!air?Math.abs(Math.sin(runPhase))*8*s:Math.sin(now/460)*2.4*s;
+ const bob=mv&&!air?Math.abs(Math.sin(runPhase))*7*s:Math.sin(now/520)*2.2*s;const roll=mv&&!air?Math.sin(runPhase)*.05:Math.sin(now/520)*.012;const squash=mv&&!air?1-Math.abs(Math.cos(runPhase))*.035:1+Math.sin(now/520)*.012; // urso: peso passa de um lado pro outro, respiração no idle
  ctx.save();ctx.globalAlpha=alpha*(P.invuln>0&&alpha===1?(Math.sin(now/45)>0?.45:1):1);
  const shK=Math.max(.45,1-Math.max(0,z-P.ground)/260);ctx.fillStyle='rgba(0,0,0,'+(.35*shK)+')';ctx.beginPath();ctx.ellipse(x,y+7,44*s*shK,12*s*shK,0,0,7);ctx.fill();
  if(theoSheet.complete&&theoSheet.naturalWidth){
@@ -1644,7 +1669,7 @@ function drawTheo(x,y,z,dir,scale,alpha,runPhase){
   else if(mv){row=0;col=Math.abs(Math.floor(runPhase/1.35))%8}
   const cw=theoSheet.naturalWidth/8,ch=theoSheet.naturalHeight/4;
   const dw=142*s,dh=dw*ch/cw;
-  ctx.save();ctx.translate(x,y-z*.55-bob*.45+8);ctx.scale(dir,1);
+  ctx.save();ctx.translate(x,y-z*.55-bob*.45+8);ctx.rotate(roll*dir);ctx.scale(dir*(2-squash),squash);
   if(P.atkT>0&&alpha===1){const pw=P.powerT>0,pr=Math.min(1,1-P.atkT/(pw?.42:.30));ctx.strokeStyle=pw?'rgba(244,199,94,.5)':'rgba(95,242,255,.32)';ctx.lineWidth=(pw?5:4)*s;ctx.lineCap='round';ctx.beginPath();ctx.arc(18*s,-92*s,(pw?96:80)*s,-2.2,-2.2+pr*2.7);ctx.stroke()}
   ctx.drawImage(theoSheet,col*cw,row*ch,cw,ch,-dw/2,-dh,dw,dh);
   ctx.restore();ctx.restore();return;
@@ -1877,13 +1902,17 @@ function drawCuteMonster(m,t){
 function drawMonster(m,t){
  if(m.dead>0)return;const[x,y]=iso(m.x,m.y);
  if(x<-180||x>VW+180||y<-220||y>VH+90)return;
- const ty=MTYPES[m.type];let w=ty.w*(m.baby>0?.58+.42*(1-Math.min(1,m.baby/18)):1),bob=0,sqy=1;
- if(m.type==='slime'){bob=Math.abs(Math.sin(m.ph))*10;sqy=1+Math.sin(m.ph*2)*.08}
- else if(m.type==='bat'){bob=Math.abs(Math.sin(m.ph))*3}
- else bob=Math.abs(Math.sin(m.ph))*(m.type==='wolf'?4:5);if(m.baby>0)bob+=Math.abs(Math.sin(t*6+m.ph))*5;
+ const ty=MTYPES[m.type];let w=ty.w*(m.baby>0?.58+.42*(1-Math.min(1,m.baby/18)):1),bob=0,sqy=1,rot=0,shrink=1;
+ const mvF=m.moving?1:.35;
+ if(m.baby>0){const air=gaitPulse(m.ph,.1,.7);bob=air*16*mvF;rot=Math.sin(m.ph*6.28)*.10;shrink=1-air*.3} // filhotinho pula e balança
+ else if(m.type==='slime'){const air=gaitPulse(m.ph,.15,.8);bob=air*9*mvF;sqy=1.06-air*.14;rot=Math.sin(m.ph*6.28)*.06} // ondula em S
+ else if(m.type==='goblin'){bob=Math.abs(Math.sin(m.ph*6.28))*3.5*mvF;rot=.10+Math.sin(m.ph*6.28)*.045;sqy=.97} // curvada no celular, arrastando
+ else if(m.type==='bat'){bob=Math.abs(Math.sin(m.ph*3.14))*8*mvF;rot=Math.sin(m.ph*6.28)*.16+Math.sin(t*26+m.ph)*.02;sqy=.95+Math.abs(Math.sin(m.ph*3.14))*.08} // nó rolando e tremelicando de rigidez
+ else if(m.type==='sonolencia'){bob=13+Math.sin(m.ph*3.14)*8;rot=Math.sin(m.ph*3.14)*.07;sqy=1+Math.sin(t*1.6+m.ph)*.02} // flutua e cochila
+ else{bob=Math.abs(Math.sin(m.ph*3.14))*3*mvF;rot=Math.sin(m.ph*3.14)*.035;sqy=1+Math.sin(t*1.3+m.ph)*.025} // Senhor Repouso pesado, respirando devagar
  ctx.save();if(Math.hypot(P.x-m.x,P.y-m.y)<300){ctx.strokeStyle='rgba(255,120,90,.65)';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.ellipse(x,y+6,46,14,0,0,7);ctx.stroke();ctx.setLineDash([])}
-  const msh=Math.max(.5,1-(bob+m.z)/220);ctx.fillStyle='rgba(0,0,0,'+(.32*msh)+')';ctx.beginPath();ctx.ellipse(x,y+6,w*.34*msh,11*msh,0,0,7);ctx.fill();
- ctx.translate(x,y-m.z*.55-bob);ctx.scale(m.dir,1);ctx.scale(2-sqy,sqy);
+  const msh=Math.max(.5,(1-(bob+m.z)/220))*shrink;ctx.fillStyle='rgba(0,0,0,'+(.32*msh)+')';ctx.beginPath();ctx.ellipse(x,y+6,w*.34*msh,11*msh,0,0,7);ctx.fill();
+ ctx.translate(x,y-m.z*.55-bob);ctx.rotate(rot*m.dir);ctx.scale(m.dir,1);ctx.scale(2-sqy,sqy);
  const spr=(m.baby>0&&BABY_IMG[m.type]&&BABY_IMG[m.type].complete&&BABY_IMG[m.type].naturalWidth)?BABY_IMG[m.type]:MON_IMG[MON_SPRITE[m.type]];
  if(spr&&spr.complete&&spr.naturalWidth){const sw=w*(m.type==='wolf'?1.38:1.55),sh=sw;
   let row=0,col=Math.abs(Math.floor(m.animT||0))%8;
