@@ -1632,7 +1632,7 @@ function drawStoneSlab(p,t){
 ctx.fillStyle='#b08954';ctx.strokeStyle='rgba(91,64,32,.45)';ctx.lineWidth=2.5;
  ctx.beginPath();ctx.moveTo(x+14,top+p.h-14);ctx.lineTo(x+p.w-14,top+p.h-14);
  ctx.lineTo(x+p.w-64,top+p.h+front);ctx.lineTo(x+64,top+p.h+front);ctx.closePath();ctx.fill();ctx.stroke();
- // v39 clean: sem rachaduras
+ ctx.strokeStyle='rgba(80,55,25,.22)';ctx.lineWidth=4;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(x+p.w*i/5,top+p.h-12);ctx.lineTo(x+p.w*i/5-18,top+p.h+front-14);ctx.stroke()}
  // face lateral direita
 ctx.fillStyle='#96703f';ctx.beginPath();ctx.moveTo(x+p.w-14,top+18);ctx.lineTo(x+p.w-14,top+p.h-14);
  ctx.lineTo(x+p.w-64,top+p.h+front);ctx.lineTo(x+p.w-64,top+64);ctx.closePath();ctx.fill();ctx.stroke();
@@ -1641,7 +1641,7 @@ ctx.fillStyle='#efdcb2';roundRect(x,top,p.w,p.h,34);ctx.fill();ctx.fillStyle='rg
  ctx.strokeStyle='#5b4020';ctx.lineWidth=3.4;ctx.stroke();
  // filete dourado + juntas das lajes
  ctx.strokeStyle='rgba(244,199,94,.95)';ctx.lineWidth=4;roundRect(x+9,top+9,p.w-18,p.h-18,27);ctx.stroke();
- // v39 clean: sem juntas de laje
+ ctx.strokeStyle='rgba(150,115,65,.25)';ctx.lineWidth=3;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(x+p.w*i/4,top+16);ctx.lineTo(x+p.w*i/4,top+p.h-16);ctx.stroke()}ctx.beginPath();ctx.moveTo(x+18,top+p.h/2);ctx.lineTo(x+p.w-18,top+p.h/2);ctx.stroke();
  if(p.sanctuary){
   // círculo rúnico turquesa ao redor do pedestal
   const[gx,gy]=iso(GOLD.x,GOLD.y),cy=gy-GOLD.z*.55+52;
@@ -1697,7 +1697,7 @@ function drawPlatform(p,mv){ // v39 clean: laje simples, mesma geometria/colisã
  const g=ctx.createLinearGradient(x,top,x,top+p.h);g.addColorStop(0,'#93d67e');g.addColorStop(1,'#63b96b');
  ctx.fillStyle=g;roundRect(x,top,p.w,p.h*.72,34);ctx.fill();
  ctx.strokeStyle='rgba(255,246,214,.85)';ctx.lineWidth=4;roundRect(x+3,top+3,p.w-6,p.h*.72-6,31);ctx.stroke();
- ctx.fillStyle='rgba(255,255,255,.20)';roundRect(x+18,top+12,p.w-36,p.h*.26,22);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.20)';roundRect(x+18,top+12,p.w-36,p.h*.26,22);ctx.fill();ctx.strokeStyle='rgba(30,110,55,.18)';ctx.lineWidth=3;ctx.lineCap='round';for(let i=0;i<Math.max(3,p.w/90);i++){const gx=x+34+i*(p.w-68)/Math.max(2,Math.floor(p.w/90));ctx.beginPath();ctx.moveTo(gx,top+p.h*.52);ctx.quadraticCurveTo(gx+4,top+p.h*.52-10,gx+11,top+p.h*.52-14);ctx.stroke()}ctx.fillStyle='rgba(90,60,30,.16)';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(x+p.w*(.2+i*.2),top+p.h*.72,16,6,0,0,7);ctx.fill()}
  if(mv){ctx.save();ctx.strokeStyle='rgba(54,190,208,.95)';ctx.lineWidth=5;ctx.setLineDash([16,12]);roundRect(x-8,top-10,p.w+16,p.h*.72+20,38);ctx.stroke();ctx.restore()}}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function drawCrystal(c,t){
@@ -2051,11 +2051,11 @@ function drawDecor(front){ // v39 clean: formas simples, mesmas posições/colis
    ctx.fillStyle='#8a5a2b';roundRect(x-6,y-46,12,48,6);ctx.fill();
    ctx.fillStyle='#3f9e57';ctx.beginPath();ctx.arc(x,y-82,w*.40,0,7);ctx.fill();
    ctx.fillStyle='#55b96a';ctx.beginPath();ctx.arc(x-w*.24,y-62,w*.27,0,7);ctx.arc(x+w*.24,y-62,w*.27,0,7);ctx.fill();
-   ctx.fillStyle='rgba(255,255,255,.20)';ctx.beginPath();ctx.arc(x-w*.14,y-96,w*.17,0,7);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,.24)';ctx.beginPath();ctx.arc(x-w*.14,y-96,w*.17,0,7);ctx.fill();ctx.fillStyle='rgba(18,85,42,.22)';ctx.beginPath();ctx.arc(x+w*.20,y-58,w*.20,0,7);ctx.fill();ctx.fillStyle='rgba(255,120,140,.75)';for(const dx of[-.2,.05,.24]){ctx.beginPath();ctx.arc(x+dx*w,y-78+Math.abs(dx)*38,3.2,0,7);ctx.fill()}
   }else if(d.kind==='pine'){
    ctx.fillStyle='#7a4a22';roundRect(x-5,y-30,10,32,5);ctx.fill();
    ctx.fillStyle='#2e7d5b';
-   for(let i=0;i<3;i++){const ww=w*(.52-i*.13),yy=y-26-i*34;ctx.beginPath();ctx.moveTo(x-ww/2,yy);ctx.lineTo(x,yy-58);ctx.lineTo(x+ww/2,yy);ctx.closePath();ctx.fill()}
+   for(let i=0;i<3;i++){const ww=w*(.52-i*.13),yy=y-26-i*34;ctx.fillStyle=i?'#359268':'#2e7d5b';ctx.beginPath();ctx.moveTo(x-ww/2,yy);ctx.lineTo(x,yy-58);ctx.lineTo(x+ww/2,yy);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.16)';ctx.beginPath();ctx.moveTo(x-ww*.22,yy-8);ctx.lineTo(x,yy-52);ctx.lineTo(x+ww*.08,yy-8);ctx.closePath();ctx.fill()}
   }else if(d.kind==='stone'){
    ctx.fillStyle='#b9c4c9';ctx.beginPath();ctx.ellipse(x,y-16,w*.42,w*.26,0,Math.PI,0);ctx.lineTo(x+w*.42,y+2);ctx.lineTo(x-w*.42,y+2);ctx.closePath();ctx.fill();
    ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(x-w*.14,y-30,w*.18,w*.10,-.4,0,7);ctx.fill();
@@ -2075,8 +2075,8 @@ function _path(g,pts,w,c){g.save();g.strokeStyle=c;g.lineWidth=w;g.lineCap='roun
  g.lineTo(pts[pts.length-1][0],pts[pts.length-1][1]);g.stroke();g.restore()}
 function _house(g,x,y,roof){g.save();g.translate(x,y);
  g.fillStyle='rgba(10,60,45,.20)';g.beginPath();g.ellipse(0,52,86,16,0,0,7);g.fill();
- g.fillStyle='#fff6e3';roundRect2(g,-62,-38,124,90,14);g.fill();
- g.fillStyle=roof;g.beginPath();g.moveTo(-78,-34);g.quadraticCurveTo(0,-108,78,-34);g.quadraticCurveTo(0,-58,-78,-34);g.closePath();g.fill();
+ g.fillStyle='#fff6e3';roundRect2(g,-62,-38,124,90,14);g.fill();g.fillStyle='rgba(180,130,80,.14)';roundRect2(g,-62,18,124,34,14);g.fill();g.strokeStyle='rgba(140,95,55,.28)';g.lineWidth=2;for(const yy of[-18,2,22]){g.beginPath();g.moveTo(-54,yy);g.lineTo(54,yy);g.stroke()}
+ g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.moveTo(-70,-22);g.quadraticCurveTo(8,-92,86,-22);g.quadraticCurveTo(8,-44,-70,-22);g.closePath();g.fill();g.fillStyle=roof;g.beginPath();g.moveTo(-78,-34);g.quadraticCurveTo(0,-108,78,-34);g.quadraticCurveTo(0,-58,-78,-34);g.closePath();g.fill();
  g.fillStyle='#8a5a2b';roundRect2(g,-15,2,30,50,12);g.fill();
  g.fillStyle='#bfeef7';roundRect2(g,-48,-16,26,26,7);g.fill();roundRect2(g,22,-16,26,26,7);g.fill();
  g.restore()}
@@ -2085,17 +2085,23 @@ function _treeC(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);
  g.fillStyle='rgba(10,60,45,.20)';g.beginPath();g.ellipse(0,6,44,10,0,0,7);g.fill();
  g.fillStyle='#8a5a2b';roundRect2(g,-6,-42,12,46,6);g.fill();
  g.fillStyle='#3f9e57';g.beginPath();g.arc(0,-78,46,0,7);g.fill();
- g.fillStyle='#55b96a';g.beginPath();g.arc(-30,-58,30,0,7);g.arc(30,-58,30,0,7);g.fill();
- g.restore()}
+ g.fillStyle='#55b96a';g.beginPath();g.arc(-30,-58,30,0,7);g.arc(30,-58,30,0,7);g.fill();g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.arc(-16,-94,20,0,7);g.fill();g.fillStyle='rgba(20,90,45,.20)';g.beginPath();g.arc(24,-58,25,0,7);g.fill();g.restore()}
 function buildCleanMap(){
  const c=document.createElement('canvas');c.width=MAP_W*MAP_SC;c.height=MAP_H*MAP_SC;
  const g=c.getContext('2d');g.scale(MAP_SC,MAP_SC);g.translate(MAP_OX,MAP_OY);
  const island=[[260,210],[620,120],[1050,150],[1500,110],[1980,150],[2350,230],[2520,520],[2460,900],[2520,1240],[2250,1420],[1750,1380],[1250,1440],[760,1400],[360,1430],[140,1180],[110,760],[150,420]];
  // penhasco + areia + grama (3 camadas, sem detalhe)
- g.save();g.translate(0,52);_blob(g,island);g.fillStyle='#9a7448';g.fill();g.restore();
+ g.save();g.translate(0,58);_blob(g,island);g.fillStyle='rgba(8,55,70,.28)';g.fill();g.restore();g.save();g.translate(0,52);_blob(g,island);const cg=g.createLinearGradient(0,100,0,1500);cg.addColorStop(0,'#b58a55');cg.addColorStop(1,'#7d5a35');g.fillStyle=cg;g.fill();g.clip();g.strokeStyle='rgba(70,45,20,.20)';g.lineWidth=10;for(const yy of[300,560,830,1100,1330]){g.beginPath();g.moveTo(80,yy);g.bezierCurveTo(700,yy-42,1750,yy+42,2560,yy-24);g.stroke()}g.restore();
  _blob(g,island);g.fillStyle='#f2d492';g.fill();
  g.save();g.translate(0,-16);g.scale(.985,.972);g.translate(20,22);_blob(g,island);
- const gg=g.createLinearGradient(0,0,0,1500);gg.addColorStop(0,'#8fd07a');gg.addColorStop(1,'#5cab63');g.fillStyle=gg;g.fill();g.restore();
+ const gg=g.createLinearGradient(0,0,0,1500);gg.addColorStop(0,'#93d47e');gg.addColorStop(.55,'#71bd6b');gg.addColorStop(1,'#57a95f');g.fillStyle=gg;g.fill();
+ // v40 textura suave da grama (clipada na ilha, esparsa)
+ g.clip();let gs=991;const gr=()=>{gs=(gs*1103515245+12345)%2147483648;return gs/2147483648};
+ for(let i=0;i<520;i++){const x=160+gr()*2240,y=180+gr()*1220;g.strokeStyle=i%3?'rgba(255,255,230,.13)':'rgba(25,105,55,.15)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+4,y-9,x+10,y-13);g.stroke()}
+ for(let i=0;i<46;i++){const x=220+gr()*2100,y=220+gr()*1160;g.fillStyle='rgba(255,255,255,.07)';g.beginPath();g.ellipse(x,y,54+gr()*70,20+gr()*24,gr(),0,7);g.fill()}
+ g.restore();
+ // sombra interna da borda + faixa de areia com pontinhos
+ g.save();_blob(g,island);g.strokeStyle='rgba(90,60,25,.20)';g.lineWidth=18;g.stroke();g.restore();
  // zonas de grama suaves (leitura de áreas, sem poluição)
  const zones=[[620,1030,430,250,'rgba(255,246,190,.20)'],[1450,720,560,330,'rgba(255,255,255,.10)'],[2090,635,360,240,'rgba(190,170,255,.16)'],[2150,1240,430,260,'rgba(255,215,130,.22)'],[1050,380,620,300,'rgba(30,110,70,.12)']];
  for(const z of zones){g.fillStyle=z[4];g.beginPath();g.ellipse(z[0],z[1],z[2],z[3],0,0,7);g.fill()}
@@ -2105,7 +2111,7 @@ function buildCleanMap(){
  g.fillStyle=lg;g.beginPath();g.ellipse(560,430,322,180,0,0,7);g.fill();
  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=7;g.lineCap='round';
  for(const a of[[380,390,520,370],[620,470,760,450],[450,500,560,490]]){g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo((a[0]+a[2])/2,a[1]-16,a[2],a[3]);g.stroke()}
- g.fillStyle='#7cc46f';g.beginPath();g.ellipse(560,430,74,40,0,0,7);g.fill();_treeC(g,560,438,.8);
+ g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.ellipse(430,350,150,44,-.25,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=5;g.beginPath();g.ellipse(560,430,300,164,0,.25,2.7);g.stroke();g.fillStyle='#7cc46f';g.beginPath();g.ellipse(560,430,74,40,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(535,418,42,16,-.2,0,7);g.fill();_treeC(g,560,438,.8);
  _path(g,[[430,560],[360,850],[420,1160],[520,1360]],40,'#45c2d4');
  _path(g,[[430,560],[360,850],[420,1160],[520,1360]],16,'rgba(255,255,255,.35)');
  // caminhos claros ligando vila -> centro -> runas / santuário / norte
@@ -2114,10 +2120,11 @@ function buildCleanMap(){
   [[1120,880],[1300,1040],[1510,1210],[1750,1240],[2010,1280],[2210,1290]],
   [[900,980],[860,760],[900,540],[1020,380]],
   [[620,1020],[560,820],[600,640]]];
- for(const r of routes){_path(g,r,78,'#e2c78d');_path(g,r,60,'#f4e3b2')}
+ for(const r of routes){_path(g,r,84,'rgba(120,85,45,.28)');_path(g,r,78,'#dfc184');_path(g,r,60,'#f2dfae');_path(g,r,34,'rgba(255,248,220,.55)')} // pedrinhas esparsas nos caminhos
+ {let ps=777;const pr=()=>{ps=(ps*1103515245+12345)%2147483648;return ps/2147483648};for(const r of routes)for(let i=0;i<r.length-1;i++)for(let j=0;j<9;j++){const f=j/9,x=r[i][0]+(r[i+1][0]-r[i][0])*f+(pr()-.5)*34,y=r[i][1]+(r[i+1][1]-r[i][1])*f+(pr()-.5)*24;g.fillStyle=j%2?'rgba(165,125,75,.30)':'rgba(255,255,255,.28)';g.beginPath();g.ellipse(x,y,7+pr()*7,4+pr()*4,pr(),0,7);g.fill()}}
  // praças: vila, runas, santuário
  g.fillStyle='#efd9a7';g.beginPath();g.ellipse(620,1030,265,155,0,0,7);g.fill();
- g.strokeStyle='rgba(180,140,80,.5)';g.lineWidth=5;g.stroke();
+ g.strokeStyle='rgba(180,140,80,.5)';g.lineWidth=5;g.stroke();g.strokeStyle='rgba(180,140,80,.22)';for(const rr of[.72,.45]){g.beginPath();g.ellipse(620,1030,265*rr,155*rr,0,0,7);g.stroke()}
  g.fillStyle='#ddd6c2';g.beginPath();g.ellipse(2090,635,215,135,0,0,7);g.fill();
  g.strokeStyle='rgba(140,120,200,.55)';g.lineWidth=6;g.beginPath();g.ellipse(2090,635,168,100,0,0,7);g.stroke();
  g.fillStyle='rgba(255,225,160,.75)';g.beginPath();g.ellipse(2210,1285,300,165,0,0,7);g.fill();
@@ -2147,7 +2154,7 @@ function draw(t){
  for(let i=0;i<4;i++){const cx=((i*331-t*14-cam.x*.18)%(W+340)+(W+340))%(W+340)-170,cy=34+(i*67)%(H*.5),r=34+(i%3)*17;
   ctx.beginPath();ctx.ellipse(cx,cy,r*1.7,r*.52,0,0,7);ctx.ellipse(cx+r*.8,cy+7,r*1.15,r*.42,0,0,7);ctx.fill()}
  ctx.save();ctx.scale(Z,Z); // câmera afastada: vê mais do mapa
- drawCleanMap(); // v39 mapa clean vetorial
+ drawCleanMap(); // v40 mapa estilizado texturas/sombras leves
  drawDecor(false);
  drawSanctuary(t);
  platforms.forEach(p=>{if(!p.step&&!p.sanctuary)drawPlatform(p)});
