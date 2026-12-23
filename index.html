@@ -336,6 +336,88 @@ h1{font-size:clamp(30px,6vw,56px)}
  .act{width:46px;height:46px}.act.big{width:58px;height:58px}
  #bossBar{top:188px}
 }
+
+/* ===== v19 painel de quests compacto, SEM rolagem ===== */
+#missions{padding:6px}
+.panel.qpanel{width:min(96vw,860px);max-width:860px;max-height:97dvh;overflow:hidden;padding:10px 14px 12px}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qhead h2{font-size:19px;margin:0;white-space:nowrap}
+.qhead .qsub{flex:1;font-size:11.5px;color:#d7e9ff;line-height:1.3}
+.qhead .btn{margin:0;padding:7px 14px;font-size:12.5px;flex:none}
+.qgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:12px;align-items:start}
+.qcol h3{margin:0 0 5px;font-size:14px;font-style:italic;text-transform:uppercase}
+#questList,#missionList{display:flex;flex-direction:column;gap:5px}
+.qrow{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.05);font-size:12px;text-align:left}
+.qrow b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .qic{flex:none;font-size:13px}.qrow .qtag{flex:none;font-size:10.5px;color:#cfe9ff}
+.qrow.done{opacity:.75}.qrow.done b{color:#b8f4c8}.qrow.locked{opacity:.5}
+.qrow .prog,.mission .prog{font-weight:900;color:var(--gold)}
+.mission.qcurrent{margin:0;padding:8px 10px;gap:8px}
+.mission.qcurrent .ic{font-size:20px}.mission.qcurrent b{font-size:13.5px}.mission.qcurrent span{font-size:11.5px}
+#missionList .mission{margin:0;padding:6px 9px;gap:8px;align-items:center}
+#missionList .mission .ic{font-size:16px}
+#missionList .mission b{font-size:12px;display:inline}
+#missionList .mission .mdesc{font-size:10.5px}
+.mission .bar{min-width:0;width:100%;height:5px;margin-top:3px}
+.therapy{margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(123,203,145,.12);border:1.5px solid rgba(123,203,145,.45);text-align:left}
+.therapy b{font-size:12.5px}.therapy span{display:block;font-size:10.5px;color:#d7e9ff;line-height:1.3}
+.therapy .trow{display:flex;gap:7px;align-items:center;margin-top:5px}
+.therapy select{flex:1;min-width:0;margin:0;padding:6px 8px;font-size:12px}
+.therapy .btn{margin:0;padding:7px 13px;font-size:12px;flex:none}
+/* conquistas também sem rolagem */
+#ach{padding:6px}
+#ach .panel{width:min(96vw,760px);max-width:760px;max-height:97dvh;overflow:hidden;padding:12px 16px}
+#ach .panel h2{font-size:20px;margin-bottom:8px}
+#achList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#achList .mission{margin:0;padding:7px 10px;gap:8px;align-items:center}
+#achList .mission .ic{font-size:17px}#achList .mission b{font-size:12px}#achList .mission span{font-size:10.5px}
+#achList p{grid-column:1/-1;margin:2px 0;font-size:12.5px}
+@media(max-height:500px){
+ .panel.qpanel{padding:7px 12px 9px}
+ .qhead{margin-bottom:6px}.qhead h2{font-size:16px}.qhead .qsub{font-size:10.5px}
+ .qrow{padding:3.5px 8px;font-size:11px}
+ .mission.qcurrent{padding:6px 9px}.mission.qcurrent span{font-size:10.5px}
+ #missionList .mission{padding:4.5px 8px}
+ #missionList .mission .mdesc{display:none}
+ .qcol h3{font-size:12px;margin-bottom:4px}
+ .therapy{margin-top:6px;padding:5px 9px}.therapy span{display:none}
+ #achList .mission{padding:5px 8px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ .qgrid{grid-template-columns:1fr;gap:8px}
+ .qhead .qsub{display:none}
+ #missionList .mission .mdesc{font-size:10px}
+ #achList{grid-template-columns:1fr}
+}
+
+.mission.ready{animation:none}
+/* v19b painel menor ainda: linhas unicas, margem na tela */
+.panel.qpanel,#ach .panel{background:rgba(8,22,51,.97)}
+.panel.qpanel{width:min(94vw,800px)}
+#missionList .mission>div,#achList .mission>div{display:flex;align-items:center;gap:8px;min-width:0}
+#missionList .mission b,#achList .mission b{white-space:nowrap}
+#missionList .mission .bar,#achList .mission .bar{flex:1;margin:0;min-width:36px}
+#missionList .mission .mdesc{margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#achList .mission span{white-space:nowrap}
+@media(max-height:500px){
+ .therapy{display:flex;align-items:center;gap:8px}
+ .therapy b{white-space:nowrap}.therapy .trow{flex:1;margin:0}
+ .mission.qcurrent{padding:5px 9px}
+ #questList,#missionList{gap:4px}
+ .qrow{padding:3px 8px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ .panel.qpanel{width:min(94vw,430px)}
+ #missionList .mission .mdesc{display:none}
+ .therapy{display:flex;align-items:center;gap:8px}
+ .therapy b{white-space:nowrap}.therapy span{display:none}.therapy .trow{flex:1;margin:0}
+ .qrow{padding:3px 8px}
+ #questList,#missionList{gap:4px}
+ #missionList .mission{padding:5px 8px}
+ .qhead{margin-bottom:6px}
+ .panel.qpanel{padding:9px 12px 10px}
+ #ach .panel{width:min(94vw,430px)}
+}
 </style></head><body>
 <div id="game">
 <canvas id="cv"></canvas>
@@ -410,21 +492,21 @@ h1{font-size:clamp(30px,6vw,56px)}
 </div></div>
 
 <div class="screen" id="ach"><div class="panel">
-  <h2>Conquistas</h2><div id="achList"></div>
-  <button class="btn small ghost" data-back>Voltar</button>
+  <div class="qhead"><h2>🏅 Conquistas</h2><span class="qsub">Medalhas da Ilha do Equilíbrio</span><button class="btn small gold" data-back>▶ Voltar</button></div>
+  <div id="achList"></div>
 </div></div>
 
-<div class="screen" id="missions"><div class="panel">
-  <h2>📜 Quests da ilha</h2>
-  <p style="font-size:13.5px">Cada quest endireita um trecho da <b>Coluna de Ouro em S</b> 🦴✨ Cadeia da <b>Teca, a tartaruga da vila</b> 🐢 — complete o objetivo e volte até ela (perto do início da ilha) e aperte <b>Ação</b> para entregar e pegar a recompensa. Monstrinhos e baús <b>dropam atributos</b>: ❤️ vida · ⚔️ força · 👟 velocidade · 🛡️ escudo · 🧲 ímã.</p>
-  <div id="questList"></div>
-  <h2 style="font-size:19px;margin-top:16px">Missões</h2>
-  <div id="missionList"></div>
-  <h2 style="font-size:19px;margin-top:16px">Missão terapêutica — registro</h2>
-  <p style="font-size:13.5px">Fez a orientação indicada pelo seu fisioterapeuta? Registre aqui. O jogo recompensa a participação — <b>não avalia se a execução foi correta</b>; quem valida é o profissional.</p>
-  <select id="feel"><option>Me senti bem</option><option>Me senti cansado(a)</option><option>Senti desconforto</option><option>Quero falar com o profissional</option></select>
-  <button class="btn small gold" id="btnTherapy">Registrar missão feita</button>
-  <button class="btn small ghost" id="btnCloseMissions">Voltar ao jogo</button>
+<div class="screen" id="missions"><div class="panel qpanel">
+  <div class="qhead"><h2>📜 Quests da ilha</h2><span class="qsub">Cada quest endireita a <b>Coluna de Ouro</b> 🦴 · entregue à <b>Teca</b> 🐢 com <b>Ação</b></span><button class="btn small gold" id="btnCloseMissions">▶ Voltar</button></div>
+  <div class="qgrid">
+   <div class="qcol"><div id="questList"></div></div>
+   <div class="qcol">
+    <h3>Missões</h3><div id="missionList"></div>
+    <div class="therapy"><b>💙 Terapêutica</b><span>Registre a orientação do fisioterapeuta (o jogo não avalia a execução).</span>
+     <div class="trow"><select id="feel"><option>Me senti bem</option><option>Me senti cansado(a)</option><option>Senti desconforto</option><option>Quero falar com o profissional</option></select><button class="btn small gold" id="btnTherapy">Registrar</button></div>
+    </div>
+   </div>
+  </div>
 </div></div>
 
 <div class="screen" id="story"><div class="storywrap">
@@ -704,6 +786,7 @@ function questRaw(q){if(q.key==='chests')return S.chestsOpened||0;if(q.key==='en
 function questCur(){const q=QUESTS[S.quest];if(!q)return 0;if(q.key==='chests'&&(S.chestsOpened||0)>=3)return q.goal;if(q.key==='enigma'&&S.medals.includes('enigma')&&!(S.qc.enigma>0))return q.goal;return Math.min(q.goal,Math.max(0,questRaw(q)-(S.questBase||0)))}
 function questReady(){const q=QUESTS[S.quest];return !!q&&questCur()>=q.goal}
 let questNotified=false;
+if(!S.v19fix){S.v19fix=1;const qq=QUESTS[S.quest];if(qq&&(S.questBase||0)>questRaw(qq))S.questBase=questRaw(qq);save()}
 if(!S.v15fix){S.v15fix=1;const q0=QUESTS[S.quest];if(q0&&q0.key==='chests'&&(S.chestsOpened||0)<3)S.questBase=S.chestsOpened||0;save()}
 function questCheck(){if(questReady()&&!questNotified){questNotified=true;sfx('fanfare');const q=QUESTS[S.quest];toast('📜 Quest completa: '+q.title+'! Volte à Teca 🐢 e aperte Ação');hud()}}
 function talkQuest(){
@@ -719,10 +802,10 @@ function talkQuest(){
 function renderQuests(){
  const el=document.getElementById('questList');if(!el)return;
  el.innerHTML=QUESTS.map((q,i)=>{
-  const state=i<S.quest?'done':i===S.quest?(questReady()?'ready':''):'locked';
   const cur=i<S.quest?q.goal:i===S.quest?questCur():0;
-  const tag=i<S.quest?'✔ entregue':i===S.quest?(questReady()?'🎁 pronta — volte à Teca 🐢':'em andamento'):'🔒 próxima';
-  return `<div class="mission ${state}"><div class="ic">${q.icon}</div><div style="flex:1"><b>${i+1}. ${q.title} <span class="prog">${cur}/${q.goal}</span></b><span>${q.desc} · <span class="rew">${q.rew}</span> · 🦴 Coluna de Ouro ${Math.round((i+1)/7*90)}% reta · ${tag}</span><div class="bar"><i style="width:${Math.min(100,cur/q.goal*100)}%"></i></div></div></div>`}).join('')}
+  if(i!==S.quest)return `<div class="qrow ${i<S.quest?'done':'locked'}"><span class="qic">${i<S.quest?'✔':q.icon}</span><b>${i+1}. ${q.title}</b><span class="prog">${cur}/${q.goal}</span><span class="qtag">${i<S.quest?'entregue':'🔒'}</span></div>`;
+  const tag=questReady()?'🎁 pronta — volte à Teca 🐢':'em andamento · entregue à Teca 🐢';
+  return `<div class="mission ${questReady()?'ready':''} qcurrent"><div class="ic">${q.icon}</div><div style="flex:1;min-width:0"><b>${i+1}. ${q.title} <span class="prog">${cur}/${q.goal}</span></b><span>${q.desc} · <span class="rew">${q.rew}</span> · ${tag}</span><div class="bar"><i style="width:${Math.min(100,cur/q.goal*100)}%"></i></div></div></div>`}).join('')}
 function drawNPC(t){
  const[x,y]=iso(NPC.x,NPC.y),bob=Math.sin(t*2.2)*3;
  ctx.save();ctx.translate(x,y+bob);
@@ -899,7 +982,7 @@ document.getElementById('buyHeal').onclick=()=>{if(P.hp>=(S.maxhp||5)){shopMsg('
 document.getElementById('buyStrong').onclick=()=>{if(S.strong){shopMsg('Já comprada ⚔️');return}if(S.coins<150){shopMsg('Faltam moedas para a Coluna forte!');sfx('bad');return}S.coins-=150;S.strong=1;save();sfx('fanfare');shopMsg('⚔️ Coluna forte! +1 de dano em cada giro')};
 document.getElementById('buyHeart').onclick=()=>{if((S.maxhp||5)>=8){shopMsg('Máximo de corações 💖');return}if(S.coins<200){shopMsg('Faltam moedas para o coração extra!');sfx('bad');return}S.coins-=200;S.maxhp=(S.maxhp||5)+1;P.hp=S.maxhp;save();sfx('fanfare');shopMsg('💖 Agora são '+S.maxhp+' corações!')};
 const MISSIONS=[['adv','🗺️ Aventura','Colete 10 cristais na ilha',()=>Math.min(S.crystals,10),10],['rush','⚡ Desafio relâmpago','Colete o máximo em 60 segundos',()=>S.bestRush,15],['enigmaM','🧩 Enigma','Resolva a sequência das runas',()=>S.missions.enigmaM?3:Math.max(0,enigma.round-1),3],['move','🏃 Movimento','Use dash e pule entre plataformas',()=>S.missions.move?1:0,1],['therapyM','💙 Terapêutica','Registre a orientação do profissional',()=>Math.min(S.therapy,1),1],['monsters','💙 Desafios da ilha','Espante 5 monstrinhos usando a coluna branca e azul',()=>Math.min(S.kills,5),5]];
-function renderMissions(){renderQuests();document.getElementById('missionList').innerHTML=MISSIONS.map(m=>{const cur=m[3](),goal=m[4],done=!!S.missions[m[0]];return `<div class="mission ${done?'done':''}"><div class="ic">${m[1].split(' ')[0]}</div><div style="flex:1"><b>${m[1].slice(2)} <span class="prog">${cur}/${goal}</span>${done?' ✔':''}</b><span>${m[2]} · recompensa +20 XP</span><div class="bar"><i style="width:${Math.min(100,cur/goal*100)}%"></i></div></div></div>`}).join('')}
+function renderMissions(){renderQuests();document.getElementById('missionList').innerHTML=MISSIONS.map(m=>{const cur=m[3](),goal=m[4],done=!!S.missions[m[0]];return `<div class="mission ${done?'done':''}"><div class="ic">${m[1].split(' ')[0]}</div><div style="flex:1"><b>${m[1].slice(2)} <span class="prog">${cur}/${goal}</span>${done?' ✔':''}</b><span class="mdesc">${m[2]} · +20 XP</span><div class="bar"><i style="width:${Math.min(100,cur/goal*100)}%"></i></div></div></div>`}).join('')}
 document.getElementById('btnTherapy').onclick=()=>{sfx('good');const first=!S.therapy;S.therapy++;save();mission('therapyM');medal('therapy','Missão terapêutica registrada');if(first){gainXP(30);S.coins+=10;save();toast('💙 Registrado! +30 XP · participação conta, validação é do profissional')}else toast('💙 Registrado! Participação conta, validação é do profissional');hud();renderMissions()};
 // ---------- rush ----------
 document.getElementById('btnRush').onclick=startRush;
@@ -1076,13 +1159,14 @@ function updateMonsters(dt){
     m.lastSwing=P.swing;const dmg=(P.dash>0?2:1)+(S.strong?1:0)+(buffs.str>0?1:0);m.hp-=dmg;sfx('hit');m.flash=.18;
     const kd=m.x>=P.x?1:-1;m.kx=kd*560;m.ky=(m.y-P.y)*4;
     burst(m.x,m.y,m.z+55,'#5ff2ff',16);floater(m.x,m.y-95,'⚔ -'+dmg,'#ffffff');
-    if(m.hp<=0){sfx('defeat');m.dead=(m.type==='wolf'?100:50); // respawn lento: 50s comum, 100s bossS.kills++;S.qc.kills++;if(m.type==='wolf')S.qc.wolf++;S.coins+=t.coins;save();rollDrop(m);gainXP(t.xp);
+    if(m.hp<=0){sfx('defeat');m.dead=(m.type==='wolf'?100:50); // respawn lento: 50s comum, 100s boss
+     S.kills++;S.qc.kills++;if(m.type==='wolf')S.qc.wolf++;S.coins+=t.coins;save();rollDrop(m);gainXP(t.xp);questCheck();
      floater(m.x,m.y-120,'+'+t.xp+' XP · +'+t.coins+' moedas','#F4C75E');
      burst(m.x,m.y,m.z+50,'#b46bff',34);
      if(Math.random()<.45)crystals.push({x:m.x,y:m.y,z:0,got:false});
      if(S.kills>=5)mission('monsters');
      if(S.kills>=10)medal('hunter10','10 monstrinhos espantados');
-     if(S.kills===1||S.kills===5)toast('📖 Capítulo: '+S.kills+' monstrinho(s) espantado(s)! A ilha respira melhor 💙');else floater(m.x,m.y-145,'⚔ '+t.name+' espantado! ('+S.kills+')','#bfe9ff');hud()}
+     if(S.kills===1||S.kills===5)toast('📖 Capítulo: '+S.kills+' monstrinho(s) espantado(s)! A ilha respira melhor 💙');else floater(m.x,m.y-145,'⚔ '+t.name+' espantado!'+(QUESTS[S.quest]&&QUESTS[S.quest].key==='kills'?' · Quest '+questCur()+'/3':''),'#bfe9ff');hud()}
    }}
   if(dist<52&&Math.abs(P.z-m.z)<80&&m.touchCd<=0&&!(m.stun>0)){m.touchCd=3.5;hurtPlayer(m)}
   // BOSS Senhor Repouso: bocejo sonolento em área (pula ou usa dash pra escapar) + fúria com meia vida
